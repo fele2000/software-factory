@@ -88,6 +88,7 @@ def test_restart_reports_interrupted_task(remote, tmp_path):
 
 def test_http(remote, tmp_path):
     runner = make(remote, tmp_path, "import time; time.sleep(2);" + WRITE + DONE)
+    runner.refine_cmd = [sys.executable, "-c", "import sys; print(sys.argv[-1], sys.stdin.read())"]
     server = make_server(runner, "secret", port=0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
@@ -104,6 +105,8 @@ def test_http(remote, tmp_path):
 
     assert call("/results", token="wrong")[0] == 401
     assert call("/tasks", {"issue": "../x"})[0] == 400
+    assert call("/refine", {"system": "S"})[0] == 400
+    assert call("/refine", {"system": "S", "prompt": "P"}) == (200, {"text": "S P"})
     assert call("/tasks", TASK)[0] == 202
     assert call("/tasks", {**TASK, "issue": 8})[0] == 409
     while runner.running is not None:

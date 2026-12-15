@@ -4,6 +4,8 @@ POST /tasks        {"issue": 12, "title": "...", "spec": "...", "comments": ["..
                    202 started, 409 busy
 GET  /results      finished runs that n8n has not acknowledged yet
 POST /results/ack  {"issue": 12}
+POST /refine       {"system": "...", "prompt": "..."}
+                   200 {"text": "..."}, the AI step: n8n owns the prompt
 GET  /health       {"busy": false}
 
 All calls except /health need the header "Authorization: Bearer <RUNNER_TOKEN>".
@@ -72,13 +74,14 @@ def run_process(cmd, cwd, stdin, timeout):
 
 
 class Runner:
-    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60):
+    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60, refine_cmd=None):
         self.repo_url = repo_url
         self.workdir = Path(workdir)
         self.repo = self.workdir / "repo"
         self.state_file = self.workdir / "state.json"
         self.agent_cmd = agent_cmd
         self.timeout = timeout
+        self.refine_cmd = refine_cmd
         self.lock = threading.Lock()
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.running, self.results = None, {}
@@ -115,6 +118,15 @@ class Runner:
         with self.lock:
             self.results.pop(str(issue), None)
             self._save()
+
+    def refine(self, system, prompt):
+        """One model call without tools, in an empty folder."""
+        folder = self.workdir / "refine"
+        folder.mkdir(exist_ok=True)
+        code, out, err = run_process([*self.refine_cmd, "--system-prompt", system], folder, prompt, 180)
+        if code or not out.strip():
+            raise RuntimeError((err or out or "empty answer")[-1000:])
+        return out.strip()
 
     def git(self, *args, check=True):
         result = subprocess.run(["git", *args], cwd=self.repo, capture_output=True, text=True,
@@ -206,6 +218,14 @@ def make_server(runner, token, port=8787):
                     return self.reply(400, {"error": "need issue (int), title and spec"})
                 started = runner.start(body)
                 self.reply(202 if started else 409, {"started": started})
+            elif self.path == "/refine":
+                if not (isinstance(body, dict) and isinstance(body.get("system"), str)
+                        and isinstance(body.get("prompt"), str)):
+                    return self.reply(400, {"error": "need system and prompt"})
+                try:
+                    self.reply(200, {"text": runner.refine(body["system"], body["prompt"])})
+                except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                    self.reply(502, {"error": str(error)[-1000:]})
             elif self.path == "/results/ack" and isinstance(body, dict) and "issue" in body:
                 runner.ack(body["issue"])
                 self.reply(200, {"ok": True})
@@ -215,12 +235,25 @@ def make_server(runner, token, port=8787):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
+def load_env(path):
+    """Read KEY=value lines. Real environment variables win."""
+    if path.exists():
+        for line in path.read_text("utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and not key.lstrip().startswith("#"):
+                os.environ.setdefault(key.strip(), value.strip())
+
+
 if __name__ == "__main__":
+    load_env(Path(__file__).resolve().parent.parent / ".env")
     claude = shutil.which("claude") or "claude"
-    agent = [claude, "-p", "--permission-mode", "acceptEdits",
-             "--allowedTools", "Bash(python -m pytest:*)"]
+    agent = [claude, "-p", "--model", os.environ.get("AGENT_MODEL", "sonnet"),
+             "--permission-mode", "acceptEdits", "--allowedTools", "Bash(python -m pytest:*)"]
+    refine = [claude, "-p", "--model", os.environ.get("REFINE_MODEL", "haiku"), "--tools", "",
+              "--strict-mcp-config", "--no-session-persistence"]
     runner = Runner(os.environ["RUNNER_REPO_URL"],
-                    os.environ.get("RUNNER_WORKDIR", Path.home() / ".software-factory"), agent)
+                    os.environ.get("RUNNER_WORKDIR", Path.home() / ".software-factory"),
+                    agent, refine_cmd=refine)
     server = make_server(runner, os.environ["RUNNER_TOKEN"])
-    print("Runner listening on http://127.0.0.1:8787")
+    print("Runner listening on http://127.0.0.1:8787", flush=True)
     server.serve_forever()

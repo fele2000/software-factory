@@ -1,0 +1,248 @@
+{
+  "id": "factoryTrack001",
+  "name": "3 Track pull requests",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "factoryTrack001-0",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api",
+              "name": "api",
+              "value": "https://api.github.com/repos/fele2000/software-factory",
+              "type": "string"
+            },
+            {
+              "id": "owner",
+              "name": "owner",
+              "value": "fele2000",
+              "type": "string"
+            },
+            {
+              "id": "runner",
+              "name": "runner",
+              "value": "http://127.0.0.1:8787",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "factoryTrack001-1",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.runner }}/health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "factoryTrack001-2",
+      "name": "Runner health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "runnerToken",
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.api }}/pulls?state=open&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "factoryTrack001-3",
+      "name": "Get open pull requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "githubToken",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.api }}/issues?state=all&sort=updated&creator={{ $('Config').first().json.owner }}&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "factoryTrack001-4",
+      "name": "Get issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "githubToken",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const STATES = ['Approved', 'Ideas', 'Refining', 'Ready for approval', 'Building', 'Waiting for you', 'Stuck', 'Your QA', 'Done'];\n// Approved comes first: it wins if you add it without removing the old label.\nconst stateOf = issue => STATES.find(s => issue.labels.some(l => l.name === s));\n// Building -> Your QA matters when you run the agent by hand (basic A).\nconst busy = $('Runner health').first().json.busy === true;\nconst branches = $('Get open pull requests').first().json.body.map(p => p.head.ref);\nconst out = [];\nfor (const { json: issue } of $input.all()) {\n  if (!issue.number || issue.pull_request) continue;\n  const state = stateOf(issue);\n  if (issue.state === 'closed' && state && state !== 'Done') out.push({ json: { number: issue.number, label: 'Done' } });\n  if (issue.state === 'open' && state === 'Building' && !busy && branches.includes(`issue-${issue.number}`))\n    out.push({ json: { number: issue.number, label: 'Your QA' } });\n}\nreturn out;"
+      },
+      "id": "factoryTrack001-5",
+      "name": "Find changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $json.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: [$json.label] }) }}"
+      },
+      "id": "factoryTrack001-6",
+      "name": "Set label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "githubToken",
+          "name": "GitHub token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Runner health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runner health": {
+      "main": [
+        [
+          {
+            "node": "Get open pull requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open pull requests": {
+      "main": [
+        [
+          {
+            "node": "Get issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get issues": {
+      "main": [
+        [
+          {
+            "node": "Find changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find changes": {
+      "main": [
+        [
+          {
+            "node": "Set label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
