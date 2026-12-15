@@ -1,3 +1,5 @@
+import random
+
 import pytest
 from blackjack.cards import Card, Deck, hand_value, RANKS, SUITS
 
@@ -24,6 +26,22 @@ def test_shuffle_keeps_cards():
     assert len(d) == 52 and set(d.cards) == before
 
 
+def test_shuffle_changes_order():
+    random.seed(42)
+    d = Deck()
+    before = list(d.cards)
+    d.shuffle()
+    assert d.cards != before
+
+
+def test_draw_empty_deck_raises():
+    d = Deck()
+    for _ in range(52):
+        d.draw()
+    with pytest.raises(ValueError, match="empty deck"):
+        d.draw()
+
+
 def test_draw_removes_card():
     d = Deck()
     c = d.draw()
@@ -33,6 +51,7 @@ def test_draw_removes_card():
 @pytest.mark.parametrize("ranks,expected", [
     (["2", "3"], 5), (["K", "Q"], 20), (["A", "9"], 20),
     (["A", "K", "5"], 16), (["A", "A"], 12), ([], 0),
+    (["A", "A", "9"], 21), (["A", "A", "K"], 12),
 ])
 def test_hand_value(ranks, expected):
     assert hand_value(hand(*ranks)) == expected

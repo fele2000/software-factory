@@ -39,6 +39,8 @@ class Deck:
         random.shuffle(self.cards)
 
     def draw(self):
+        if not self.cards:
+            raise ValueError("Cannot draw from an empty deck")
         return self.cards.pop()
 
     def __len__(self):
