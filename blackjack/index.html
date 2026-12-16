@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Blackjack</title>
+<style>
+  body { font-family: sans-serif; background: #0b6623; color: #fff; text-align: center; }
+  .card { display: inline-block; width: 90px; padding: 18px 6px; margin: 4px; border-radius: 6px;
+          background: #fff; color: #000; }
+  .card.down { background: #345; color: #fff; }
+  button { font-size: 1.1em; margin: 8px; padding: 6px 16px; }
+  #outcome { font-size: 1.5em; font-weight: bold; min-height: 1.5em; }
+</style>
+</head>
+<body>
+  <h1>Blackjack</h1>
+  <h2>Dealer <span id="dealer-total"></span></h2>
+  <div id="dealer"></div>
+  <h2>Player (<span id="player-total"></span>)</h2>
+  <div id="player"></div>
+  <p id="outcome"></p>
+  <button id="hit">Hit</button>
+  <button id="stand">Stand</button>
+  <button id="new">New round</button>
+<script>
+function cards(id, list) {
+  document.getElementById(id).innerHTML = list.map(function (c) {
+    return c === null ? '<span class="card down">?</span>' : '<span class="card">' + c + '</span>';
+  }).join("");
+}
+function show(s) {
+  cards("player", s.player);
+  cards("dealer", s.dealer);
+  document.getElementById("player-total").textContent = s.player_total;
+  document.getElementById("dealer-total").textContent = s.dealer_total === null ? "" : "(" + s.dealer_total + ")";
+  document.getElementById("outcome").textContent = s.outcome || "";
+  document.getElementById("hit").disabled = s.over;
+  document.getElementById("stand").disabled = s.over;
+}
+function send(path, method) {
+  fetch(path, { method: method }).then(function (r) { return r.json(); }).then(show);
+}
+["hit", "stand", "new"].forEach(function (a) {
+  document.getElementById(a).onclick = function () { send("/" + a, "POST"); };
+});
+send("/state", "GET");
+</script>
+</body>
+</html>
