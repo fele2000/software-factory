@@ -4,21 +4,40 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from blackjack.cards import hand_value
-from blackjack.round import Round
+from blackjack.game import Game as ChipGame
 
 PAGE = Path(__file__).with_name("index.html")
+BAD_BODY = 'Malformed request: body must be JSON like {"bet": 25}'
 
 
 def label(card):
     return card.rank + " of " + card.suit
 
 
-class Game:
+def deck_factory():
+    """Deck for each new round. None lets Game shuffle a fresh one (tests replace this)."""
+    return None
+
+
+class Table:
+    """Wraps the chip Game for the web. All chip and round rules live in blackjack.game."""
+
     def __init__(self):
-        self.round = Round()
+        self.game = ChipGame()
+        self.balance_before = None  # balance before the bet, for chips won or lost
+
+    @property
+    def round(self):
+        return self.game.round
 
     def state(self):
-        r = self.round
+        g = self.game
+        r = g.round
+        base = {"balance": g.balance, "bet": g.bet, "game_over": g.is_over,
+                "active": r is not None and not r.is_over}
+        if r is None:
+            return {**base, "player": [], "player_total": None, "dealer": [], "dealer_total": None,
+                    "over": False, "outcome": None, "chips_change": None}
         over = r.is_over
         player_total = hand_value(r.player)
         if not over:
@@ -33,38 +52,56 @@ class Game:
             # The hidden card is sent as null: no value or identity.
             dealer = [label(r.dealer[0])] + [None] * (len(r.dealer) - 1)
         return {
+            **base,
             "player": [label(c) for c in r.player],
             "player_total": player_total,
             "dealer": dealer,
             "dealer_total": hand_value(r.dealer) if over else None,
             "over": over,
             "outcome": outcome,
+            "chips_change": g.balance - self.balance_before if over else None,
         }
 
+    def deal(self, bet):
+        before = self.game.balance
+        self.game.start_round(bet, deck_factory())  # raises ValueError if Game rejects the bet
+        self.balance_before = before
+        return self.state()
+
     def act(self, action):
-        if action == "new":
-            self.round = Round()
-        elif not self.round.is_over:
+        if self.game.round is None:
+            raise ValueError("No round has been dealt yet")
+        if not self.game.round.is_over:
             if action == "hit":
-                self.round.hit()
-            elif action == "stand":
-                self.round.stand()
+                self.game.hit()
+            else:
+                self.game.stand()
+        return self.state()
+
+    def restart(self):
+        if not self.game.is_over:
+            raise ValueError("The game is not over")
+        self.game = ChipGame()
+        self.balance_before = None
         return self.state()
 
 
-game = Game()
+game = Table()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, body, ctype):
-        self.send_response(200)
+    def _send(self, body, ctype, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, data):
-        self._send(json.dumps(data).encode(), "application/json")
+    def _json(self, data, status=200):
+        self._send(json.dumps(data).encode(), "application/json", status)
+
+    def _error(self, message):
+        self._json({"error": message}, 400)
 
     def do_GET(self):
         if self.path == "/":
@@ -74,12 +111,36 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def _read_body(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return None
+        return self.rfile.read(length) if length > 0 else b""
+
     def do_POST(self):
         action = self.path.lstrip("/")
-        if action in ("hit", "stand", "new"):
-            self._json(game.act(action))
-        else:
+        if action not in ("hit", "stand", "deal", "restart"):
             self.send_error(404)
+            return
+        raw = self._read_body()
+        try:
+            if action == "deal":
+                try:
+                    data = json.loads(raw)
+                except (TypeError, ValueError):
+                    return self._error(BAD_BODY)
+                if not isinstance(data, dict):
+                    return self._error(BAD_BODY)
+                if "bet" not in data:
+                    return self._error("Missing bet")
+                self._json(game.deal(data["bet"]))
+            elif action == "restart":
+                self._json(game.restart())
+            else:
+                self._json(game.act(action))
+        except ValueError as e:
+            self._error(str(e))
 
     def log_message(self, *args):
         pass
