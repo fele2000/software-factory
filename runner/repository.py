@@ -39,6 +39,9 @@ class Repository:
         if self.git("diff", "--cached", "--quiet", check=False).returncode:
             self.git("commit", "-m", message)
 
+    def head(self):
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
     def changes(self):
         """Changed files compared with main, one "status<TAB>path" per line."""
         return self.git("diff", "--name-status", "--no-renames", "origin/main...HEAD").stdout

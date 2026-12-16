@@ -17,7 +17,10 @@
       "name": "Every minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -49,7 +52,10 @@
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
     },
     {
       "parameters": {
@@ -63,7 +69,10 @@
       "name": "Runner health",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 0],
+      "position": [
+        440,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "runnerToken",
@@ -100,7 +109,10 @@
       "name": "Runner free?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [660, 0]
+      "position": [
+        660,
+        0
+      ]
     },
     {
       "parameters": {
@@ -114,7 +126,10 @@
       "name": "Get open issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [880, 0],
+      "position": [
+        880,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -130,12 +145,15 @@
       "name": "Pick one task",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 0]
+      "position": [
+        1100,
+        0
+      ]
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $('Config').first().json.api }}/issues/{{ $json.number }}/comments?per_page=100",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $json.number }}/events?per_page=100",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -147,10 +165,13 @@
         }
       },
       "id": "factoryStart001-6",
-      "name": "Get comments",
+      "name": "Get events",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1320, 0],
+      "position": [
+        1320,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -160,18 +181,8 @@
     },
     {
       "parameters": {
-        "jsCode": "// The spec is the newest refined version. Everything after it is questions and answers.\nconst issue = $('Pick one task').first().json;\nconst owner = $('Config').first().json.owner;\nconst comments = $input.first().json.body.filter(c => c.user.login === owner);\nconst at = comments.map(c => c.body.includes('<!-- factory:refined')).lastIndexOf(true);\nconst clean = c => c.body.replace(/<!--.*?-->/g, '').trim();\nreturn [{ json: {\n  issue: issue.number,\n  title: issue.title,\n  spec: at >= 0 ? clean(comments[at]) : issue.body,\n  comments: comments.slice(at + 1).map(c => (c.body.includes('<!-- factory') ? 'Factory: ' : 'Owner: ') + clean(c)),\n} }];"
-      },
-      "id": "factoryStart001-7",
-      "name": "Build the task",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1540, 0]
-    },
-    {
-      "parameters": {
         "method": "PUT",
-        "url": "={{ $('Config').first().json.api }}/issues/{{ $json.issue }}/labels",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $('Pick one task').first().json.number }}/labels",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {},
@@ -179,17 +190,63 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ labels: ['Building'] }) }}"
       },
-      "id": "factoryStart001-8",
+      "id": "factoryStart001-7",
       "name": "Label Building",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1760, 0],
+      "position": [
+        1540,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
           "name": "GitHub token"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $('Pick one task').first().json.number }}/comments?per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "factoryStart001-8",
+      "name": "Get comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "githubToken",
+          "name": "GitHub token"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The spec is the newest refined version. Everything after it is questions and answers.\nconst issue = $('Pick one task').first().json;\nconst owner = $('Config').first().json.owner;\nconst comments = $input.first().json.body.filter(c => c.user.login === owner);\nconst at = comments.map(c => c.body.includes('<!-- factory:refined')).lastIndexOf(true);\nconst clean = c => c.body.replace(/<!--.*?-->/g, '').trim();\nconst isFactory = c => c.body.includes('<!-- factory');\nconst text = c => (isFactory(c) ? 'Factory: ' : 'Owner: ') + clean(c);\n// New: written by you since the last run started. These events are from before this run.\nconst lastRun = $('Get events').first().json.body\n  .filter(e => e.event === 'labeled' && e.label.name === 'Building').map(e => e.created_at).pop();\nconst isNew = c => lastRun !== undefined && !isFactory(c) && c.created_at >= lastRun;\nconst later = comments.slice(at + 1);\nreturn [{ json: {\n  issue: issue.number,\n  title: issue.title,\n  spec: at >= 0 ? clean(comments[at]) : issue.body,\n  comments: later.filter(c => !isNew(c)).map(text),\n  new_comments: later.filter(isNew).map(text),\n} }];"
+      },
+      "id": "factoryStart001-9",
+      "name": "Build the task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ]
     },
     {
       "parameters": {
@@ -202,11 +259,14 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Build the task').first().json) }}"
       },
-      "id": "factoryStart001-9",
+      "id": "factoryStart001-10",
       "name": "Send to runner",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1980, 0],
+      "position": [
+        2200,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "runnerToken",
@@ -218,7 +278,7 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "={{ $('Config').first().json.api }}/issues/{{ $('Build the task').first().json.issue }}/labels",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $('Pick one task').first().json.number }}/labels",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {},
@@ -226,11 +286,14 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ labels: ['Approved'] }) }}"
       },
-      "id": "factoryStart001-10",
+      "id": "factoryStart001-11",
       "name": "Back to Approved",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2200, 160],
+      "position": [
+        2420,
+        160
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -299,6 +362,28 @@
       "main": [
         [
           {
+            "node": "Get events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get events": {
+      "main": [
+        [
+          {
+            "node": "Label Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Building": {
+      "main": [
+        [
+          {
             "node": "Get comments",
             "type": "main",
             "index": 0
@@ -314,21 +399,17 @@
             "type": "main",
             "index": 0
           }
-        ]
-      ]
-    },
-    "Build the task": {
-      "main": [
+        ],
         [
           {
-            "node": "Label Building",
+            "node": "Back to Approved",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Building": {
+    "Build the task": {
       "main": [
         [
           {

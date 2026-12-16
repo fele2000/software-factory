@@ -60,6 +60,12 @@ stateDiagram-v2
 The factory writes with the owner's token, so its own comments carry a hidden marker, `<!-- factory:... -->`.
 That is how the workflows tell your comments from their own.
 
+## Comments
+
+The time of the label `Building` shows which comments the agent has seen. Comments written after the last run
+started are sent as new comments, and the prompt makes them the task for the next run. If you comment while the
+agent is working, the result says that the agent has not seen it.
+
 ## What the runner checks
 
 The runner does not trust the agent when it says it is done:
@@ -68,7 +74,8 @@ The runner does not trust the agent when it says it is done:
 2. Does the branch merge with the newest `main`?
 3. Do all tests pass three times in a row, run by the runner?
 
-If not, the task becomes `Stuck`. The real test result is written in the pull request. A pull request that
+If not, the task becomes `Stuck`. A task that was sent back with new comments is also `Stuck` if the agent
+changed nothing. Set `Approved` without a new comment to check the work as it is. The real test result is written in the pull request. A pull request that
 changes existing tests, test settings or `.github/` gets the label `Flagged` and a warning.
 
 ## Safety
@@ -89,4 +96,6 @@ changes existing tests, test settings or `.github/` gets the label `Flagged` and
   the agent wrote, so the limits above can be bypassed. The next step is a container on a closed network.
 - `Flagged` is a warning. It does not block a merge.
 - Review comments must be written on the issue. Comments on the pull request are not read.
+- If n8n or the runner is not running, nothing happens and nobody is told. No work is lost, because the state
+  is in GitHub.
 - The AI step sees only the issue, not the code, so it can misunderstand what already exists.

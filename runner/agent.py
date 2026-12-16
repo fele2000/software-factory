@@ -9,8 +9,11 @@ STATUS_LINE = re.compile(r"^FACTORY_STATUS:\s*(DONE|QUESTION|STUCK)\s*$", re.M)
 
 
 def build_prompt(task):
+    def join(name):
+        return "\n\n".join(task.get(name, [])) or "(none)"
+
     return PROMPT.format(issue=task["issue"], title=task["title"], spec=task["spec"],
-                         comments="\n\n".join(task.get("comments", [])) or "(none)")
+                         comments=join("comments"), new_comments=join("new_comments"))
 
 
 def parse_status(text):

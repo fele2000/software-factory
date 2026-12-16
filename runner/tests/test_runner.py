@@ -9,7 +9,7 @@ import urllib.request
 
 import pytest
 
-from runner.agent import parse_status
+from runner.agent import build_prompt, parse_status
 from runner.checks import find_flags
 from runner.core import Runner
 from runner.http_api import make_server
@@ -72,6 +72,20 @@ def test_second_run_continues_on_branch(remote, tmp_path):
 
 def test_done_without_change_is_stuck(remote, tmp_path):
     assert finish(make(remote, tmp_path, DONE))["status"] == "stuck"
+
+
+def test_new_comments_without_a_change_is_stuck(remote, tmp_path):
+    work = "import os; os.path.exists('new.txt') or open('new.txt', 'w').write('x');"
+    runner = make(remote, tmp_path, work + DONE)
+    assert finish(runner)["status"] == "done"
+    result = finish(runner, {**TASK, "new_comments": ["Owner: Fix it"]})
+    assert result["status"] == "stuck" and "changed nothing" in result["message"]
+    assert finish(runner)["status"] == "done"  # a plain retry checks the work as it is
+
+
+def test_new_comments_have_their_own_place_in_the_prompt():
+    prompt = build_prompt({**TASK, "comments": ["old"], "new_comments": ["fix"]})
+    assert prompt.index("# Earlier comments") < prompt.index("old") < prompt.index("do this now") < prompt.index("fix")
 
 
 def test_failing_agent_is_stuck(remote, tmp_path):
@@ -161,6 +175,7 @@ def test_http(remote, tmp_path):
 
     assert call("/results", token="wrong")[0] == 401
     assert call("/tasks", {"issue": "../x"})[0] == 400
+    assert call("/tasks", {**TASK, "new_comments": "text"})[0] == 400
     assert call("/refine", {"system": "S"})[0] == 400
     assert call("/refine", {"system": "S", "prompt": "P"}) == (200, {"text": "S P"})
     assert call("/tasks", TASK)[0] == 202

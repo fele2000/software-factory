@@ -82,8 +82,10 @@ class Runner:
         """Return (status, message) or (status, message, tests, flags)."""
         branch = f"issue-{task['issue']}"
         self.repo.prepare_branch(branch)
+        before = self.repo.head()
         status, message = agent.run_agent(self.agent_cmd, self.repo.folder, task, self.timeout)
         self.repo.commit_all(f"{task['title']} (#{task['issue']})")
+        changed_now = self.repo.head() != before
 
         # Unfinished work is pushed too, so the next run can continue from it.
         merged = self.repo.merge_main() if status == "done" else True
@@ -96,6 +98,11 @@ class Runner:
         # Do not trust "done". Check it here, together with the newest main.
         if not changes:
             return "stuck", "The agent said done, but changed nothing.\n\n" + message
+        # Without new comments this is a plain retry, and then the earlier work may be fine as it is.
+        if task.get("new_comments") and not changed_now:
+            return "stuck", ("You wrote new comments, but the agent changed nothing. Write what is missing, "
+                             "or set Approved without a comment to check the work as it is.\n\n"
+                             f"The agent wrote:\n\n{message}")
         if not merged:
             return "stuck", f"{branch} conflicts with main. Merge main into it by hand, then retry.\n\n{message}"
         passed, output = run_tests(self.repo.folder)

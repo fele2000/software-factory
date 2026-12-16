@@ -1,6 +1,7 @@
 """The HTTP interface that n8n uses.
 
-POST /tasks        {"issue": 12, "title": "...", "spec": "...", "comments": ["..."]}
+POST /tasks        {"issue": 12, "title": "...", "spec": "...", "comments": ["..."],
+                    "new_comments": ["..."]}, the last two are optional
                    202 started, 409 busy
 GET  /results      finished runs that n8n has not acknowledged yet
 POST /results/ack  {"issue": 12}
@@ -18,8 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 def valid_task(task):
     return (isinstance(task, dict) and type(task.get("issue")) is int and task["issue"] > 0
             and isinstance(task.get("title"), str) and isinstance(task.get("spec"), str)
-            and isinstance(task.get("comments", []), list)
-            and all(isinstance(c, str) for c in task.get("comments", [])))
+            and all(isinstance(task.get(name, []), list) and all(isinstance(c, str) for c in task.get(name, []))
+                    for name in ("comments", "new_comments")))
 
 
 def make_server(runner, token, port=8787):
