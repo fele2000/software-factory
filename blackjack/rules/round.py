@@ -50,6 +50,21 @@ class Round:
             self.result = DEALER_WIN
         return self.result
 
+    @property
+    def can_double(self):
+        """Round-level rule: only on the first two cards of a round still in play."""
+        return not self.is_over and len(self.player) == 2
+
+    def double(self):
+        """One more card, then the dealer plays (unless the player busts)."""
+        if not self.can_double:
+            raise ValueError("Double is only allowed on the first two cards")
+        self.player.append(self.deck.draw())
+        if hand_value(self.player) > 21:
+            self.result = DEALER_WIN
+            return self.result
+        return self.stand()
+
     def stand(self):
         self._check_active()
         while hand_value(self.dealer) < 17:

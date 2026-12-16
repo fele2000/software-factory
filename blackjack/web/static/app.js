@@ -81,10 +81,14 @@ function cardSvg(card) {
   return s + '</svg>';
 }
 
-if (typeof module !== "undefined") { module.exports = { cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS }; }
+// New bet after clicking a chip: current bet plus chip, never more than the balance.
+function addChip(bet, chip, balance) { return Math.min(bet + chip, balance); }
+
+if (typeof module !== "undefined") { module.exports = { addChip: addChip, cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS }; }
 
 if (typeof document !== "undefined") {
   var pending = 0;      // sum of clicked chips, not yet sent to the server
+  var balance = 0;      // last balance from the server
   var shown = { player: 0, dealer: 0, dealerHidden: false };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -105,6 +109,7 @@ if (typeof document !== "undefined") {
     renderHand("player", s.player, "player");
     renderHand("dealer", s.dealer, "dealer");
     shown.dealerHidden = s.dealer.length > 1 && s.dealer[1] === null;
+    balance = s.balance;
     $("balance").textContent = s.balance;
     $("player-total").textContent = s.player_total === null ? "" : "(" + s.player_total + ")";
     $("dealer-total").textContent = s.dealer_total === null ? "" : "(" + s.dealer_total + ")";
@@ -114,6 +119,8 @@ if (typeof document !== "undefined") {
     $("bet").textContent = s.active ? s.bet : pending;
     $("hit").disabled = !s.active;
     $("stand").disabled = !s.active;
+    $("double").disabled = !s.can_double;
+    $("allin").disabled = s.active || s.game_over;
     $("deal").disabled = s.active || s.game_over;
     $("clear").disabled = s.active || s.game_over;
     Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
@@ -134,12 +141,14 @@ if (typeof document !== "undefined") {
   };
 
   Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
-    b.onclick = function () { pending += Number(b.dataset.value); $("bet").textContent = pending; };
+    b.onclick = function () { pending = addChip(pending, Number(b.dataset.value), balance); $("bet").textContent = pending; };
   });
+  $("allin").onclick = function () { pending = balance; $("bet").textContent = pending; };
   $("clear").onclick = function () { pending = 0; $("bet").textContent = pending; };
   $("deal").onclick = function () { send("/deal", "POST", { bet: pending }); };
   $("hit").onclick = function () { send("/hit", "POST"); };
   $("stand").onclick = function () { send("/stand", "POST"); };
+  $("double").onclick = function () { send("/double", "POST"); };
   $("restart").onclick = function () { send("/restart", "POST"); };
   send("/state", "GET");
 }

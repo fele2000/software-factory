@@ -36,7 +36,7 @@ class Table:
         g = self.game
         r = g.round
         base = {"balance": g.balance, "bet": g.bet, "game_over": g.is_over,
-                "active": r is not None and not r.is_over}
+                "active": r is not None and not r.is_over, "can_double": g.can_double}
         if r is None:
             return {**base, "player": [], "player_total": None, "dealer": [], "dealer_total": None,
                     "over": False, "outcome": None, "chips_change": None}
@@ -73,7 +73,9 @@ class Table:
     def act(self, action):
         if self.game.round is None:
             raise ValueError("No round has been dealt yet")
-        if not self.game.round.is_over:
+        if action == "double":
+            self.game.double()  # raises ValueError with a clear message if not allowed
+        elif not self.game.round.is_over:
             if action == "hit":
                 self.game.hit()
             else:
@@ -126,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         action = self.path.lstrip("/")
-        if action not in ("hit", "stand", "deal", "restart"):
+        if action not in ("hit", "stand", "double", "deal", "restart"):
             self.send_error(404)
             return
         raw = self._read_body()
