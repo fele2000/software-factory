@@ -186,3 +186,11 @@ def test_http(remote, tmp_path):
     call("/results/ack", {"issue": 7})
     assert call("/results")[1]["results"] == []
     server.shutdown()
+
+
+def test_a_second_runner_cannot_use_the_same_port(remote, tmp_path):
+    runner = make(remote, tmp_path, DONE)
+    first = make_server(runner, "secret", port=0)
+    with pytest.raises(OSError):
+        make_server(runner, "secret", port=first.server_port)
+    first.server_close()
