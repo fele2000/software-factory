@@ -19,6 +19,21 @@ class Round:
             self.player.append(deck.draw())
             self.dealer.append(deck.draw())
         self.result = None
+        p_nat, d_nat = self.player_natural, self.dealer_natural
+        if p_nat and d_nat:
+            self.result = PUSH
+        elif p_nat:
+            self.result = PLAYER_WIN
+        elif d_nat:
+            self.result = DEALER_WIN
+
+    @property
+    def player_natural(self):
+        return len(self.player) == 2 and hand_value(self.player) == 21
+
+    @property
+    def dealer_natural(self):
+        return len(self.dealer) == 2 and hand_value(self.dealer) == 21
 
     @property
     def is_over(self):
