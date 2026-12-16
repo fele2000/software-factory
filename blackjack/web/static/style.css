@@ -47,6 +47,30 @@ h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 .hand-info { margin: 2px 0; font-size: 1em; }
 .marker { display: inline-block; min-width: 1em; color: #ffe27a; }
 .split-hand .hand { min-height: 0; }
+/* Wide screens: after a split, the two hands sit side by side and everything is compacted so that
+   all buttons fit in a 1280 x 720 window, also with five cards in a hand. */
+@media (min-width: 801px) {
+  .split-area { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 6px; }
+  .split-hand { margin: 0; min-width: 0; }
+  .table.is-split { padding-top: 0; padding-bottom: 8px; }
+  .is-split h1 { margin: 4px 0; font-size: 1.2em; }
+  .is-split .area { min-height: 0; padding: 2px 6px; }
+  .is-split .area h2 { margin: 2px 0; font-size: 1em; }
+  .is-split .hand { min-height: 0; }
+  .is-split .card { width: 64px; flex-basis: 64px; margin: 2px 0; }
+  .is-split .card:last-child { flex-basis: 64px; min-width: 64px; }
+  .is-split .card-svg { width: 64px; }
+  .is-split .split-hand .card { width: 72px; flex-basis: 72px; }
+  .is-split .split-hand .card:last-child { flex-basis: 72px; min-width: 72px; }
+  .is-split .split-hand .card-svg { width: 72px; }
+  .is-split #outcome { font-size: 1.2em; min-height: 1.2em; margin: 4px 0 0; }
+  .is-split #message { min-height: 1.2em; margin: 0 0 4px; }
+  .is-split .stats { margin: 2px 0; }
+  .is-split .chips { margin: 4px 0; }
+  .is-split .chip { width: 44px; height: 44px; font-size: 1em; border-width: 3px; }
+  .is-split .action { margin: 3px 6px; padding: 8px 22px; font-size: 1.1em; }
+  .is-split #gameover { margin-top: 4px; }
+}
 @media (max-width: 480px) {
   .split-hand .card { width: 48px; flex-basis: 48px; }
   .split-hand .card:last-child { flex-basis: 48px; min-width: 48px; }

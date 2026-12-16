@@ -22,7 +22,6 @@ class Round:
         self.hands = None  # after a split: [first_hand, second_hand]
         self.active = 0  # index of the hand being played after a split
         self.finished = [False, False]
-        self.doubled = [False, False]
         self.hand_results = [None, None]
         p_nat, d_nat = self.player_natural, self.dealer_natural
         if p_nat and d_nat:
@@ -120,7 +119,6 @@ class Round:
         if not self.can_double:
             raise ValueError("Double is only allowed on the first two cards")
         if self.is_split:
-            self.doubled[self.active] = True
             self.player.append(self.deck.draw())
             self._finish_hand()
             return self.result

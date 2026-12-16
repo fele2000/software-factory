@@ -59,6 +59,15 @@ def test_split_rejected_changes_nothing():
     assert g.balance == 950 and g.bet == 50 and len(g.round.player) == 2
 
 
+def test_split_too_few_chips_raises_and_changes_nothing():
+    g = new(["8", "8"], ["10", "7"], "3", "4", bet=50, balance=99)  # 49 left, bet 50
+    assert not g.can_split
+    with pytest.raises(ValueError, match="Not enough chips"):
+        g.split()
+    assert g.balance == 49 and g.bet == 50 and g.hand_bets == [0, 0]
+    assert not g.round.is_split and len(g.round.player) == 2 and not g.round.is_over
+
+
 # the split itself
 
 def test_split_two_hands_and_bets():
@@ -259,6 +268,15 @@ def test_server_rejects_bad_split_and_changes_nothing(server, monkeypatch):
     before = deal(server, 50)
     status, err = call_err(server, "/split")
     assert status == 400 and "Split" in err["error"]
+    assert state(server) == json.loads(before)
+
+
+def test_server_rejects_split_with_too_few_chips(server, monkeypatch):
+    start(monkeypatch, ["8", "8"], ["10", "7"], "3", "4")
+    before = deal(server, 600)  # 400 chips left, a second bet of 600 is not covered
+    assert json.loads(before)["can_split"] is False
+    status, err = call_err(server, "/split")
+    assert status == 400 and "chips" in err["error"]
     assert state(server) == json.loads(before)
 
 

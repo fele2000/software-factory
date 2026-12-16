@@ -109,6 +109,7 @@ if (typeof document !== "undefined") {
 
   var showSplit = function (s) {
     $("split-area").hidden = !s.split;
+    document.querySelector(".table").classList.toggle("is-split", !!s.split);
     $("player-area").hidden = s.split;
     if (!s.split) { shown.h0 = 0; shown.h1 = 0; return; }
     s.hands.forEach(function (h, i) {
@@ -117,6 +118,7 @@ if (typeof document !== "undefined") {
       box.querySelector(".marker").textContent = h.active ? "▶" : "";
       box.querySelector(".h-total").textContent = "(" + h.total + ")";
       box.querySelector(".h-bet").textContent = h.bet;
+      box.querySelector(".h-res").hidden = !h.result;
       box.querySelector(".h-result").textContent = h.result ? HAND_TEXT[h.result] : "";
       renderHand(null, h.cards, "h" + i, box.querySelector(".hand"));
     });
