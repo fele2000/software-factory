@@ -72,9 +72,13 @@ def test_push():
     assert r.stand() == PUSH
 
 
-def test_two_card_21_ties_other_21():
+def test_natural_ends_round_at_once():
     r, _ = make_round(["A", "K"], ["7", "7"], "7")
-    assert r.stand() == PUSH
+    assert r.is_over and r.result == PLAYER_WIN
+    r, _ = make_round(["7", "7"], ["A", "K"])
+    assert r.result == DEALER_WIN
+    r, _ = make_round(["A", "K"], ["A", "Q"])
+    assert r.result == PUSH
 
 
 def test_hand_values():
