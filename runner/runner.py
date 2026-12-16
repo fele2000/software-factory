@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,6 +47,24 @@ FACTORY_STATUS: STUCK
 """
 
 
+TEST_FILE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py)$")
+# Files that decide which tests run. Any change to them is flagged, also new files.
+TEST_SETUP = re.compile(r"^\.github/|(^|/)(conftest\.py|pytest\.ini|\.pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml)$")
+
+
+def find_flags(name_status):
+    """Files that could make the tests pass for the wrong reason.
+
+    Input is the output of "git diff --name-status --no-renames". New test files are fine.
+    """
+    flags = []
+    for line in name_status.splitlines():
+        change, path = line.split("\t", 1)
+        if TEST_SETUP.search(path) or (TEST_FILE.search(path) and change != "A"):
+            flags.append(path)
+    return flags
+
+
 def parse_status(text):
     """Return (status, message). A missing status line counts as stuck."""
     found = STATUS_LINE.findall(text)
@@ -56,11 +75,12 @@ def parse_status(text):
 
 
 def run_process(cmd, cwd, stdin, timeout):
-    """Run cmd and kill its whole process tree on timeout."""
+    """Run cmd without the runner's token and kill its whole process tree on timeout."""
+    env = {k: v for k, v in os.environ.items() if k != "RUNNER_TOKEN"}
     options = {} if os.name == "nt" else {"start_new_session": True}
     proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                            errors="replace", **options)
+                            errors="replace", env=env, **options)
     try:
         out, err = proc.communicate(stdin, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -74,7 +94,9 @@ def run_process(cmd, cwd, stdin, timeout):
 
 
 class Runner:
-    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60, refine_cmd=None):
+    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60, refine_cmd=None,
+                 test_cmd=(sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"),
+                 test_runs=3):
         self.repo_url = repo_url
         self.workdir = Path(workdir)
         self.repo = self.workdir / "repo"
@@ -82,6 +104,8 @@ class Runner:
         self.agent_cmd = agent_cmd
         self.timeout = timeout
         self.refine_cmd = refine_cmd
+        self.test_cmd = list(test_cmd)
+        self.test_runs = test_runs
         self.lock = threading.Lock()
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.running, self.results = None, {}
@@ -96,10 +120,10 @@ class Runner:
         tmp.write_text(json.dumps({"running": self.running, "results": self.results}), "utf-8")
         tmp.replace(self.state_file)
 
-    def _finish(self, issue, status, message, seconds):
+    def _finish(self, issue, status, message, seconds, tests=None, flags=()):
         with self.lock:
             self.results[str(issue)] = {"issue": issue, "branch": f"issue-{issue}", "status": status,
-                                        "message": message, "seconds": round(seconds)}
+                                        "message": message, "seconds": round(seconds), "tests": tests, "flags": list(flags)}
             self.running = None
             self._save()
 
@@ -144,10 +168,31 @@ class Runner:
         self.git("clean", "-fd")
         exists = self.git("rev-parse", "--verify", f"origin/{branch}", check=False).returncode == 0
         self.git("checkout", "-B", branch, f"origin/{branch}" if exists else "origin/main")
+        if exists:
+            self.merge_main()
+
+    def merge_main(self):
+        """Bring the newest main into the branch. False if there is a conflict."""
+        self.git("fetch", "origin")
+        if self.git("merge", "--no-edit", "origin/main", check=False).returncode == 0:
+            return True
+        self.git("merge", "--abort", check=False)
+        return False
+
+    def run_tests(self):
+        """Run all tests several times, so a test that depends on luck is found too."""
+        for number in range(1, self.test_runs + 1):
+            try:
+                code, out, err = run_process(self.test_cmd, self.repo, "", 5 * 60)
+            except subprocess.TimeoutExpired:
+                return False, f"Run {number} of {self.test_runs}: stopped after 5 minutes."
+            if code:
+                return False, f"Run {number} of {self.test_runs} failed:\n{(out + err).strip()[-3000:]}"
+        return True, f"{self.test_runs} of {self.test_runs} runs passed: {out.strip().splitlines()[-1]}"
 
     def _run(self, task):
         issue, began = task["issue"], time.monotonic()
-        branch = f"issue-{issue}"
+        branch, tests, flags = f"issue-{issue}", None, []
         try:
             self.prepare_branch(branch)
             prompt = PROMPT.format(issue=issue, title=task["title"], spec=task["spec"],
@@ -161,15 +206,30 @@ class Runner:
             self.git("add", "-A")
             if self.git("diff", "--cached", "--quiet", check=False).returncode:
                 self.git("commit", "-m", f"{task['title']} (#{issue})")
-            if self.git("rev-list", "--count", "origin/main..HEAD").stdout.strip() != "0":
+            # Do not trust "done". Check it here, together with the newest main.
+            merged = self.merge_main() if status == "done" else True
+            changes = self.git("diff", "--name-status", "--no-renames", "origin/main...HEAD").stdout
+            if changes:
                 self.git("push", "origin", branch)
-            elif status == "done":
-                status, message = "stuck", "The agent said done, but changed nothing.\n\n" + message
+            if status == "done":
+                if not changes:
+                    status, message = "stuck", "The agent said done, but changed nothing.\n\n" + message
+                elif not merged:
+                    status, message = "stuck", (f"{branch} conflicts with main. Merge main into it by hand, "
+                                                "then retry.\n\n" + message)
+                else:
+                    flags = find_flags(changes)
+                    passed, output = self.run_tests()
+                    tests = {"passed": passed, "output": output}
+                    if not passed:
+                        status = "stuck"
+                        message = ("The agent said done, but the tests fail when the runner runs them "
+                                   f"together with main.\n\n```\n{output}\n```\n\nThe agent wrote:\n\n{message}")
         except subprocess.TimeoutExpired:
             status, message = "stuck", f"Stopped after {self.timeout / 60:g} minutes."
         except Exception as error:
             status, message = "stuck", f"Runner error: {error}"
-        self._finish(issue, status, message, time.monotonic() - began)
+        self._finish(issue, status, message, time.monotonic() - began, tests, flags)
 
 
 def valid_task(task):

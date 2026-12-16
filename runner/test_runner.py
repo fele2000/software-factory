@@ -9,7 +9,7 @@ import urllib.request
 
 import pytest
 
-from runner import Runner, make_server, parse_status
+from runner import Runner, find_flags, make_server, parse_status
 
 TASK = {"issue": 7, "title": "Add a file", "spec": "Do it"}
 DONE = "print('Built it'); print('FACTORY_STATUS: DONE')"
@@ -29,6 +29,7 @@ def remote(tmp_path, monkeypatch):
     git(tmp_path, "init", "--bare", "-b", "main", str(bare))
     git(tmp_path, "init", "-b", "main", str(seed))
     (seed / "README.md").write_text("hi")
+    (seed / "test_seed.py").write_text("def test_ok():\n    assert True\n")
     git(seed, "add", "-A")
     git(seed, "commit", "-m", "init")
     git(seed, "push", str(bare), "main")
@@ -84,6 +85,58 @@ def test_restart_reports_interrupted_task(remote, tmp_path):
     runner.running = 7
     runner._save()
     assert make(remote, tmp_path, DONE).results["7"]["status"] == "stuck"
+
+
+def test_tests_are_run_by_the_runner(remote, tmp_path):
+    result = finish(make(remote, tmp_path, WRITE + DONE))
+    assert result["tests"]["passed"] and result["tests"]["output"].startswith("3 of 3")
+    assert result["flags"] == []
+
+
+def test_failing_tests_are_stuck_but_pushed(remote, tmp_path):
+    bad = "open('test_new.py', 'w').write('def test_x():\\n    assert False');"
+    result = finish(make(remote, tmp_path, bad + DONE))
+    assert result["status"] == "stuck" and not result["tests"]["passed"]
+    assert "assert False" in git(remote, "show", "issue-7:test_new.py")
+
+
+def test_test_that_fails_sometimes_is_stuck(remote, tmp_path):
+    counter = (tmp_path / "count").as_posix()
+    flaky = (f"def test_x():\n    f = open('{counter}', 'a+'); f.write('x'); f.seek(0)\n"
+             "    assert len(f.read()) < 3\n")
+    result = finish(make(remote, tmp_path, f"open('test_new.py', 'w').write({flaky!r});" + DONE))
+    assert result["status"] == "stuck" and "Run 3 of 3" in result["tests"]["output"]
+
+
+def test_main_is_merged_before_testing(remote, tmp_path):
+    """Two branches that pass alone but fail together, as with issue 5 and 6."""
+    seed = tmp_path / "seed"
+    other = f"""
+import subprocess, pathlib
+pathlib.Path(r'{seed}', 'test_rule.py').write_text(
+    "import os\\ndef test_rule():\\n    assert not os.path.exists('new.txt')\\n")
+for a in (['add', '-A'], ['commit', '-m', 'rule'], ['push', r'{remote}', 'main']):
+    subprocess.run(['git', *a], cwd=r'{seed}', check=True, capture_output=True)
+"""
+    result = finish(make(remote, tmp_path, other + WRITE + "\n" + DONE))
+    assert result["status"] == "stuck" and "test_rule" in result["tests"]["output"]
+
+
+def test_changed_existing_test_is_flagged(remote, tmp_path):
+    result = finish(make(remote, tmp_path, "open('test_seed.py', 'a').write('# x');" + DONE))
+    assert (result["status"], result["flags"]) == ("done", ["test_seed.py"])
+
+
+def test_find_flags():
+    diff = "A\ta/test_new.py\nM\ta/test_old.py\nD\tb_test.py\nA\t.github/x.yml\nA\tconftest.py\nM\ta/cards.py"
+    assert find_flags(diff) == ["a/test_old.py", "b_test.py", ".github/x.yml", "conftest.py"]
+
+
+def test_agent_does_not_get_the_runner_token(remote, tmp_path, monkeypatch):
+    monkeypatch.setenv("RUNNER_TOKEN", "secret")
+    show = "import os; open('env.txt', 'w').write(str('RUNNER_TOKEN' in os.environ));"
+    finish(make(remote, tmp_path, show + DONE))
+    assert git(remote, "show", "issue-7:env.txt") == "False"
 
 
 def test_http(remote, tmp_path):

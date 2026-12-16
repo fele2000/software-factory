@@ -82,7 +82,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const r = $input.first().json.results[0];\nif (!r) return [];\nconst label = { done: 'Your QA', question: 'Waiting for you', stuck: 'Stuck' }[r.status];\nconst intro = { done: '', question: '**The agent has a question.** Answer in a comment.\\n\\n',\n  stuck: '**The agent is stuck.** Set the label Approved to retry, or close the issue.\\n\\n' }[r.status];\nconst time = `\\n\\n_Run time: ${Math.round(r.seconds / 6) / 10} min_`;\nreturn [{ json: { ...r, label, text: `<!-- factory:${r.status} -->\\n${intro}${r.message}${time}` } }];"
+        "jsCode": "const r = $input.first().json.results[0];\nif (!r) return [];\nconst label = { done: 'Your QA', question: 'Waiting for you', stuck: 'Stuck' }[r.status];\nconst intro = { done: '', question: '**The agent has a question.** Answer in a comment.\\n\\n',\n  stuck: '**The agent is stuck.** Set the label Approved to retry, or close the issue.\\n\\n' }[r.status];\nconst time = `\\n\\n_Run time: ${Math.round(r.seconds / 6) / 10} min_`;\n// The runner's own test result, not what the agent claims.\nconst tests = r.status === 'done' && r.tests ? `\\n\\n**Tests run by the runner:** ${r.tests.output}` : '';\nconst flags = r.status === 'done' ? r.flags || [] : [];\nconst warning = flags.length\n  ? `\\n\\n**Warning:** this changes existing tests or test setup. Check that the tests were not weakened:\\n${flags.map(f => '- `' + f + '`').join('\\n')}`\n  : '';\nreturn [{ json: { ...r, label, flagged: flags.length > 0,\n  text: `<!-- factory:${r.status} -->\\n${intro}${r.message}${tests}${warning}${time}` } }];"
       },
       "id": "factoryCollect1-3",
       "name": "Take one result",
@@ -293,6 +293,72 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $('Take one result').first().json.flagged }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "factoryCollect1-11",
+      "name": "Flagged?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.api }}/issues/{{ $('Find pull request').first().json.body[0]?.number ?? $('Open pull request').first().json.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['Flagged'] }) }}"
+      },
+      "id": "factoryCollect1-12",
+      "name": "Label Flagged",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2220,
+        -280
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "githubToken",
+          "name": "GitHub token"
+        }
+      }
+    },
+    {
+      "parameters": {
         "method": "PUT",
         "url": "={{ $('Config').first().json.api }}/issues/{{ $('Take one result').first().json.issue }}/labels",
         "authentication": "genericCredentialType",
@@ -302,12 +368,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ labels: [$('Take one result').first().json.label] }) }}"
       },
-      "id": "factoryCollect1-11",
+      "id": "factoryCollect1-13",
       "name": "Set label",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2000,
+        2440,
         0
       ],
       "credentials": {
@@ -328,12 +394,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ issue: $('Take one result').first().json.issue }) }}"
       },
-      "id": "factoryCollect1-12",
+      "id": "factoryCollect1-14",
       "name": "Acknowledge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2220,
+        2660,
         0
       ],
       "credentials": {
@@ -440,6 +506,35 @@
       "main": [
         [
           {
+            "node": "Flagged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flagged?": {
+      "main": [
+        [
+          {
+            "node": "Label Flagged",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Flagged": {
+      "main": [
+        [
+          {
             "node": "Set label",
             "type": "main",
             "index": 0
@@ -473,7 +568,7 @@
       "main": [
         [
           {
-            "node": "Set label",
+            "node": "Flagged?",
             "type": "main",
             "index": 0
           }
