@@ -46,7 +46,7 @@ h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
   .card:last-child { flex-basis: 64px; min-width: 64px; }
   .card-svg { width: 64px; }
   .row { display: flex; gap: 8px; margin: 0 4px; }
-  .row .action { flex: 1; min-width: 0; margin: 6px 0; padding: 12px 8px; }
+  .row .action { flex: 1; min-width: 0; margin: 6px 0; padding: 12px 4px; font-size: 1.05em; }
   .area { min-height: 130px; }
   .hand { min-height: 100px; }
   .chip { width: 56px; height: 56px; }

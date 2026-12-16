@@ -37,6 +37,24 @@ class Game:
         self._settle()
         return result
 
+    @property
+    def can_double(self):
+        """True on the first two cards when the remaining balance can pay the extra bet."""
+        return self._round_active() and self.round.can_double and self.balance >= self.bet
+
+    def double(self):
+        if not self._round_active():
+            raise ValueError("No round is in progress")
+        if not self.round.can_double:
+            raise ValueError("Double is only allowed on the first two cards")
+        if self.balance < self.bet:
+            raise ValueError("Not enough chips to double")
+        self.balance -= self.bet
+        self.bet *= 2
+        result = self.round.double()
+        self._settle()
+        return result
+
     def stand(self):
         result = self.round.stand()
         self._settle()
