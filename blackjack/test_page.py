@@ -30,13 +30,13 @@ def port():
 
 def get(port, path):
     with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path)) as r:
-        return r.read().decode()
+        return r.read()
 
 
 def test_server_serves_only_the_three_files(port):
-    assert "<html" in get(port, "/")
-    assert get(port, "/style.css") == STYLE_CSS.read_text(encoding="utf-8")
-    assert get(port, "/app.js") == APP_JS.read_text(encoding="utf-8")
+    assert b"<html" in get(port, "/")
+    assert get(port, "/style.css") == STYLE_CSS.read_bytes()
+    assert get(port, "/app.js") == APP_JS.read_bytes()
     for path in ("/server.py", "/index.html", "/style.css/", "/app.js?x=1", "/test_page.py"):
         with pytest.raises(urllib.error.HTTPError) as e:
             get(port, path)
@@ -63,7 +63,7 @@ def test_only_new_cards_get_slide_class():
 def node_cards(cards):
     node = shutil.which("node")
     if node is None:
-        pytest.skip("node is not installed")
+        pytest.fail("node is not installed; the card tests need it")
     script = ("const a=require(process.argv[1]);"
               "const c=JSON.parse(process.argv[2]);"
               "console.log(JSON.stringify(c.map(x=>a.cardSvg(x))));")
@@ -109,3 +109,38 @@ def test_hidden_card_has_pattern_and_no_rank_or_suit():
     assert "<text" not in svg
     for word in ("hearts", "diamonds", "clubs", "spades"):
         assert word not in svg
+
+
+def node_eval(expr):
+    node = shutil.which("node")
+    if node is None:
+        pytest.fail("node is not installed; the card tests need it")
+    script = "const a=require(process.argv[1]);console.log(JSON.stringify(" + expr + "))"
+    out = subprocess.run([node, "-e", script, str(APP_JS)],
+                         capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(out.stdout)
+
+
+def test_friendly_results():
+    r = node_eval('[a.resultText("player win",20),a.resultText("dealer win",-20),a.resultText("player bust",-5),'
+                  'a.resultText("push",0),a.resultText(null,null)]')
+    assert r == ["You win - you won 20 chips", "Dealer wins - you lost 20 chips", "Bust - you lost 5 chips",
+                 "Push - no chips won or lost", ""]
+
+
+def test_suit_symbols_do_not_overlap_and_are_larger():
+    pips = node_eval("a.PIPS")
+    for rank in map(str, range(2, 11)):
+        size, pts = pips[rank]["size"], pips[rank]["pts"]
+        assert len(pts) == int(rank)
+        for i, p in enumerate(pts):
+            assert 20 <= p[0] <= 80 and 20 <= p[1] <= 120
+            for q in pts[:i]:
+                assert max(abs(p[0] - q[0]), abs(p[1] - q[1])) >= 0.85 * size, (rank, p, q)
+    assert all(pips[r]["size"] >= 32 for r in "23456")
+
+
+def test_corner_text_uses_arial_and_ten_stays_inside_card():
+    svg = node_cards(["10 of hearts"])[0]
+    assert "Arial" in svg
+    assert 'x="14" y="21" font-size="15"' in svg  # centred at 14: "10" spans about 4 to 24

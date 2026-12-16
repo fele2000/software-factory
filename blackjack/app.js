@@ -4,19 +4,33 @@ var SUIT_SYMBOLS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠"
 var RED = "#c8102e";
 var BLACK = "#111111";
 
-// Pip positions (x, y) on a 100 x 140 card, for ranks 2 to 10.
-var L = 33, C = 50, R = 67;
+// Suit symbols for ranks 2 to 10: font size and (x, y) centres on a 100 x 140 card.
+// Even grids, sized so that neighbouring symbols do not overlap.
+var T = 34, M = 70, B = 106;
+function col(x, ys) { return ys.map(function (y) { return [x, y]; }); }
 var PIPS = {
-  "2": [[C, 38], [C, 102]],
-  "3": [[C, 38], [C, 70], [C, 102]],
-  "4": [[L, 38], [R, 38], [L, 102], [R, 102]],
-  "5": [[L, 38], [R, 38], [C, 70], [L, 102], [R, 102]],
-  "6": [[L, 38], [R, 38], [L, 70], [R, 70], [L, 102], [R, 102]],
-  "7": [[L, 38], [R, 38], [C, 54], [L, 70], [R, 70], [L, 102], [R, 102]],
-  "8": [[L, 38], [R, 38], [C, 54], [L, 70], [R, 70], [C, 86], [L, 102], [R, 102]],
-  "9": [[L, 36], [R, 36], [L, 57], [R, 57], [C, 70], [L, 83], [R, 83], [L, 104], [R, 104]],
-  "10": [[L, 36], [R, 36], [C, 47], [L, 57], [R, 57], [L, 83], [R, 83], [C, 93], [L, 104], [R, 104]]
+  "2": { size: 42, pts: [[50, T], [50, B]] },
+  "3": { size: 42, pts: [[50, T], [50, M], [50, B]] },
+  "4": { size: 32, pts: col(36, [T, B]).concat(col(64, [T, B])) },
+  "5": { size: 32, pts: col(36, [T, B]).concat(col(64, [T, B]), [[50, M]]) },
+  "6": { size: 32, pts: col(36, [T, M, B]).concat(col(64, [T, M, B])) },
+  "7": { size: 28, pts: col(34, [34, 58, 82, 106]).concat(col(66, [46, 70, 94])) },
+  "8": { size: 28, pts: col(34, [34, 58, 82, 106]).concat(col(66, [34, 58, 82, 106])) },
+  "9": { size: 24, pts: [28, 50, 72].reduce(function (a, x) { return a.concat(col(x, [T, M, B])); }, []) },
+  "10": { size: 23, pts: col(34, [30, 50, 70, 90, 110]).concat(col(66, [30, 50, 70, 90, 110])) }
 };
+
+var RESULT_TEXT = { "player win": "You win", "dealer win": "Dealer wins", "player bust": "Bust", "push": "Push" };
+
+// Friendly result text from the server's outcome and chips_change (display only).
+function resultText(outcome, change) {
+  if (!outcome) { return ""; }
+  var text = RESULT_TEXT[outcome] || outcome;
+  if (change === null || change === undefined) { return text; }
+  return text + (change > 0 ? " - you won " + change + " chips"
+    : change < 0 ? " - you lost " + (-change) + " chips"
+    : " - no chips won or lost");
+}
 
 function cardLabel(card) {
   var parts = String(card).split(" of ");
@@ -42,17 +56,18 @@ function cardSvg(card) {
   var s = open + ' aria-label="' + label + '"><title>' + label + '</title>' +
     '<rect class="face" x="1" y="1" width="98" height="138" rx="9" fill="#ffffff" stroke="#333333"/>';
   // Corners: top-left, and bottom-right (turned upside down).
-  s += '<g class="corner top-left" fill="' + fill + '" text-anchor="middle">' +
-    '<text x="12" y="20" font-size="16" font-weight="bold" font-family="Georgia, serif">' + rank + '</text>' +
-    '<text x="12" y="34" font-size="14">' + sym + '</text></g>';
-  s += '<g class="corner bottom-right" fill="' + fill + '" text-anchor="middle" transform="rotate(180 50 70)">' +
-    '<text x="12" y="20" font-size="16" font-weight="bold" font-family="Georgia, serif">' + rank + '</text>' +
-    '<text x="12" y="34" font-size="14">' + sym + '</text></g>';
+  var corner = function (cls, extra) {
+    return '<g class="corner ' + cls + '" fill="' + fill + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"' + extra + '>' +
+      '<text x="14" y="21" font-size="15" font-weight="bold">' + rank + '</text>' +
+      '<text x="14" y="37" font-size="14">' + sym + '</text></g>';
+  };
+  s += corner("top-left", "") + corner("bottom-right", ' transform="rotate(180 50 70)"');
   if (PIPS[rank]) {
-    PIPS[rank].forEach(function (p) {
-      var flip = p[1] > 70 ? ' transform="rotate(180 ' + p[0] + ' ' + (p[1] + 1) + ')"' : "";
-      s += '<text class="pip" x="' + p[0] + '" y="' + (p[1] + 8) + '" font-size="24" text-anchor="middle" fill="' +
-        fill + '"' + flip + '>' + sym + '</text>';
+    var size = PIPS[rank].size;
+    PIPS[rank].pts.forEach(function (p) {
+      var flip = p[1] > 70 ? ' transform="rotate(180 ' + p[0] + ' ' + p[1] + ')"' : "";
+      s += '<text class="pip" x="' + p[0] + '" y="' + (p[1] + Math.round(size * 0.33)) + '" font-size="' + size +
+        '" text-anchor="middle" fill="' + fill + '"' + flip + '>' + sym + '</text>';
     });
   } else if (rank === "A") {
     s += '<text class="pip big" x="50" y="88" font-size="64" text-anchor="middle" fill="' + fill + '">' + sym + '</text>';
@@ -66,7 +81,7 @@ function cardSvg(card) {
   return s + '</svg>';
 }
 
-if (typeof module !== "undefined") { module.exports = { cardSvg: cardSvg, cardLabel: cardLabel }; }
+if (typeof module !== "undefined") { module.exports = { cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS }; }
 
 if (typeof document !== "undefined") {
   var pending = 0;      // sum of clicked chips, not yet sent to the server
@@ -93,12 +108,7 @@ if (typeof document !== "undefined") {
     $("balance").textContent = s.balance;
     $("player-total").textContent = s.player_total === null ? "" : "(" + s.player_total + ")";
     $("dealer-total").textContent = s.dealer_total === null ? "" : "(" + s.dealer_total + ")";
-    var text = s.outcome || "";
-    if (s.outcome && s.chips_change !== null) {
-      text += s.chips_change > 0 ? " - you won " + s.chips_change + " chips"
-            : s.chips_change < 0 ? " - you lost " + (-s.chips_change) + " chips"
-            : " - no chips won or lost";
-    }
+    var text = resultText(s.outcome, s.chips_change);
     $("outcome").textContent = text;
     if (!s.active) { pending = 0; }
     $("bet").textContent = s.active ? s.bet : pending;

@@ -10,9 +10,11 @@ h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 .area { min-height: 190px; padding: 6px; }
 .area h2 { margin: 4px 0; font-size: 1.1em; }
 .hand { display: flex; justify-content: center; align-items: center; min-height: 150px; }
-.card { width: 100px; flex: 0 1 100px; min-width: 0; margin: 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
-.card + .card { margin-left: -40px; }
-.card-svg { display: block; width: 100%; height: auto; }
+.hand { gap: 6px; }
+/* Cards sit side by side; when the hand is too wide the earlier cards shrink and the next card overlaps them. */
+.card { width: 100px; flex: 0 1 100px; min-width: 14px; margin: 4px 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.card:last-child { flex: 0 0 100px; min-width: 100px; }
+.card-svg { display: block; width: 100px; height: auto; }
 .card.slide { animation: slide-in .4s ease-out; }
 .card.flip { animation: flip .5s ease-out; }
 @keyframes slide-in { from { transform: translate(120px, -80px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -41,7 +43,10 @@ h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 #gameover { margin-top: 12px; }
 @media (max-width: 480px) {
   .card { width: 64px; flex-basis: 64px; }
-  .card + .card { margin-left: -28px; }
+  .card:last-child { flex-basis: 64px; min-width: 64px; }
+  .card-svg { width: 64px; }
+  .row { display: flex; gap: 8px; margin: 0 4px; }
+  .row .action { flex: 1; min-width: 0; margin: 6px 0; padding: 12px 8px; }
   .area { min-height: 130px; }
   .hand { min-height: 100px; }
   .chip { width: 56px; height: 56px; }
