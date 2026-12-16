@@ -20,7 +20,7 @@ var PIPS = {
   "10": { size: 23, pts: col(34, [30, 50, 70, 90, 110]).concat(col(66, [30, 50, 70, 90, 110])) }
 };
 
-var RESULT_TEXT = { "player win": "You win", "dealer win": "Dealer wins", "player bust": "Bust", "push": "Push" };
+var RESULT_TEXT = { "player win": "You win", "dealer win": "Dealer wins", "player bust": "Bust", "push": "Push", "split": "Round over" };
 
 // Friendly result text from the server's outcome and chips_change (display only).
 function resultText(outcome, change) {
@@ -93,7 +93,7 @@ if (typeof document !== "undefined") {
 
   var $ = function (id) { return document.getElementById(id); };
 
-  var renderHand = function (id, list, key) {
+  var renderHand = function (id, list, key, el) {
     var old = shown[key];
     var html = list.map(function (c, i) {
       var cls = "card";
@@ -101,11 +101,29 @@ if (typeof document !== "undefined") {
       else if (key === "dealer" && i === 1 && shown.dealerHidden && c !== null) { cls += " flip"; }
       return '<div class="' + cls + '">' + cardSvg(c) + "</div>";
     }).join("");
-    $(id).innerHTML = html;
+    (el || $(id)).innerHTML = html;
     shown[key] = list.length;
   };
 
+  var HAND_TEXT = { "player win": "Win", "dealer win": "Lose", "player bust": "Bust", "push": "Push" };
+
+  var showSplit = function (s) {
+    $("split-area").hidden = !s.split;
+    $("player-area").hidden = s.split;
+    if (!s.split) { shown.h0 = 0; shown.h1 = 0; return; }
+    s.hands.forEach(function (h, i) {
+      var box = $("hand-" + i);
+      box.className = "split-hand" + (h.active ? " active" : "");
+      box.querySelector(".marker").textContent = h.active ? "▶" : "";
+      box.querySelector(".h-total").textContent = "(" + h.total + ")";
+      box.querySelector(".h-bet").textContent = h.bet;
+      box.querySelector(".h-result").textContent = h.result ? HAND_TEXT[h.result] : "";
+      renderHand(null, h.cards, "h" + i, box.querySelector(".hand"));
+    });
+  };
+
   var show = function (s) {
+    showSplit(s);
     renderHand("player", s.player, "player");
     renderHand("dealer", s.dealer, "dealer");
     shown.dealerHidden = s.dealer.length > 1 && s.dealer[1] === null;
@@ -120,6 +138,7 @@ if (typeof document !== "undefined") {
     $("hit").disabled = !s.active;
     $("stand").disabled = !s.active;
     $("double").disabled = !s.can_double;
+    $("split").disabled = !s.can_split;
     $("allin").disabled = s.active || s.game_over;
     $("deal").disabled = s.active || s.game_over;
     $("clear").disabled = s.active || s.game_over;
@@ -130,7 +149,7 @@ if (typeof document !== "undefined") {
   };
 
   var send = function (path, method, body) {
-    if (path === "/deal" || path === "/restart") { shown.player = 0; shown.dealer = 0; shown.dealerHidden = false; }
+    if (path === "/deal" || path === "/restart") { shown.player = 0; shown.dealer = 0; shown.h0 = 0; shown.h1 = 0; shown.dealerHidden = false; }
     var opts = { method: method };
     if (body !== undefined) { opts.body = JSON.stringify(body); }
     fetch(path, opts).then(function (r) { return r.json(); }).then(function (s) {
@@ -149,6 +168,7 @@ if (typeof document !== "undefined") {
   $("hit").onclick = function () { send("/hit", "POST"); };
   $("stand").onclick = function () { send("/stand", "POST"); };
   $("double").onclick = function () { send("/double", "POST"); };
+  $("split").onclick = function () { send("/split", "POST"); };
   $("restart").onclick = function () { send("/restart", "POST"); };
   send("/state", "GET");
 }

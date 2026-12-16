@@ -36,14 +36,25 @@ class Table:
         g = self.game
         r = g.round
         base = {"balance": g.balance, "bet": g.bet, "game_over": g.is_over,
-                "active": r is not None and not r.is_over, "can_double": g.can_double}
+                "active": r is not None and not r.is_over, "can_double": g.can_double,
+                "can_split": g.can_split, "split": r is not None and r.is_split, "hands": []}
         if r is None:
             return {**base, "player": [], "player_total": None, "dealer": [], "dealer_total": None,
                     "over": False, "outcome": None, "chips_change": None}
         over = r.is_over
         player_total = hand_value(r.player)
+        hands = []
+        if r.is_split:
+            for i, h in enumerate(r.hands):
+                total = hand_value(h)
+                result = "player bust" if total > 21 else r.hand_results[i]
+                hands.append({"cards": [label(c) for c in h], "total": total, "bet": g.hand_bets[i],
+                              "result": result, "active": not over and i == r.active})
+            base["hands"] = hands
         if not over:
             outcome = None
+        elif r.is_split:
+            outcome = "split"
         elif player_total > 21:
             outcome = "player bust"
         else:
@@ -75,6 +86,8 @@ class Table:
             raise ValueError("No round has been dealt yet")
         if action == "double":
             self.game.double()  # raises ValueError with a clear message if not allowed
+        elif action == "split":
+            self.game.split()
         elif not self.game.round.is_over:
             if action == "hit":
                 self.game.hit()
@@ -128,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         action = self.path.lstrip("/")
-        if action not in ("hit", "stand", "double", "deal", "restart"):
+        if action not in ("hit", "stand", "double", "split", "deal", "restart"):
             self.send_error(404)
             return
         raw = self._read_body()

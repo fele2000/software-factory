@@ -41,12 +41,21 @@ h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 }
 #deal, #hit, #restart { background: #b8860b; color: #000; }
 #gameover { margin-top: 12px; }
+.split-area { min-height: 0; }
+.split-hand { padding: 4px; border: 2px solid transparent; border-radius: 8px; margin: 4px 0; }
+.split-hand.active { border-color: #ffe27a; background: rgba(0,0,0,.2); }
+.hand-info { margin: 2px 0; font-size: 1em; }
+.marker { display: inline-block; min-width: 1em; color: #ffe27a; }
+.split-hand .hand { min-height: 0; }
 @media (max-width: 480px) {
+  .split-hand .card { width: 48px; flex-basis: 48px; }
+  .split-hand .card:last-child { flex-basis: 48px; min-width: 48px; }
+  .split-hand .card-svg { width: 48px; }
   .card { width: 64px; flex-basis: 64px; }
   .card:last-child { flex-basis: 64px; min-width: 64px; }
   .card-svg { width: 64px; }
   .row { display: flex; gap: 8px; margin: 0 4px; }
-  .row .action { flex: 1; min-width: 0; margin: 6px 0; padding: 12px 4px; font-size: 1.05em; }
+  .row .action { flex: 1; min-width: 0; margin: 6px 0; padding: 12px 2px; font-size: 1em; }
   .area { min-height: 130px; }
   .hand { min-height: 100px; }
   .chip { width: 56px; height: 56px; }

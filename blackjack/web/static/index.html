@@ -13,12 +13,22 @@
     <h2>Dealer <span id="dealer-total"></span></h2>
     <div id="dealer" class="hand"></div>
   </div>
-  <div class="area player-area">
+  <div id="split-area" class="area split-area" hidden>
+    <div id="hand-0" class="split-hand">
+      <p class="hand-info"><span class="marker"></span> Hand 1 <span class="h-total"></span> · Bet <span class="h-bet"></span> · <b class="h-result"></b></p>
+      <div class="hand"></div>
+    </div>
+    <div id="hand-1" class="split-hand">
+      <p class="hand-info"><span class="marker"></span> Hand 2 <span class="h-total"></span> · Bet <span class="h-bet"></span> · <b class="h-result"></b></p>
+      <div class="hand"></div>
+    </div>
+  </div>
+  <div id="player-area" class="area player-area">
     <h2>Player <span id="player-total"></span></h2>
     <div id="player" class="hand"></div>
-    <p id="outcome"></p>
-    <p id="message"></p>
   </div>
+  <p id="outcome"></p>
+  <p id="message"></p>
   <p class="stats">Balance: <b id="balance"></b> chips &nbsp; Bet: <b id="bet">0</b></p>
   <div id="chips" class="chips">
     <button class="chip" data-value="5">5</button>
@@ -35,6 +45,7 @@
     <button id="hit" class="action">Hit</button>
     <button id="stand" class="action">Stand</button>
     <button id="double" class="action">Double</button>
+    <button id="split" class="action">Split</button>
   </div>
   <div id="gameover" hidden>
     <p><b>Game over: you have no chips left.</b></p>
