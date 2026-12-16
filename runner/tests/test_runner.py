@@ -9,7 +9,10 @@ import urllib.request
 
 import pytest
 
-from runner import Runner, find_flags, make_server, parse_status
+from runner.agent import parse_status
+from runner.checks import find_flags
+from runner.core import Runner
+from runner.http_api import make_server
 
 TASK = {"issue": 7, "title": "Add a file", "spec": "Do it"}
 DONE = "print('Built it'); print('FACTORY_STATUS: DONE')"

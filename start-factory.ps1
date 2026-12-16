@@ -7,4 +7,5 @@ $env:N8N_DIAGNOSTICS_ENABLED = "false"
 $node = Join-Path $home8n "node24\node_modules\node\bin\node.exe"
 $n8n = Join-Path $home8n "app\node_modules\n8n\bin\n8n"
 Start-Process $node -ArgumentList "`"$n8n`"", "start"
-python (Join-Path $PSScriptRoot "runner\runner.py")
+Set-Location $PSScriptRoot
+python -m runner
