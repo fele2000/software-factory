@@ -17,10 +17,7 @@
       "name": "Every minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
     },
     {
       "parameters": {
@@ -52,10 +49,7 @@
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        220,
-        0
-      ]
+      "position": [220, 0]
     },
     {
       "parameters": {
@@ -69,10 +63,7 @@
       "name": "Runner health",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        440,
-        0
-      ],
+      "position": [440, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "runnerToken",
@@ -99,10 +90,7 @@
       "name": "Get open pull requests",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        660,
-        0
-      ],
+      "position": [660, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -122,10 +110,7 @@
       "name": "Get issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        880,
-        0
-      ],
+      "position": [880, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -141,10 +126,7 @@
       "name": "Find changes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1100,
-        0
-      ]
+      "position": [1100, 0]
     },
     {
       "parameters": {
@@ -161,10 +143,7 @@
       "name": "Set label",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1320,
-        0
-      ],
+      "position": [1320, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",

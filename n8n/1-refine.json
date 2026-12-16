@@ -17,10 +17,7 @@
       "name": "Every minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
     },
     {
       "parameters": {
@@ -58,10 +55,7 @@
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        220,
-        0
-      ]
+      "position": [220, 0]
     },
     {
       "parameters": {
@@ -75,10 +69,7 @@
       "name": "Get open issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        440,
-        0
-      ],
+      "position": [440, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -94,10 +85,7 @@
       "name": "Pick issues",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        660,
-        0
-      ]
+      "position": [660, 0]
     },
     {
       "parameters": {
@@ -117,10 +105,7 @@
       "name": "Get comments",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        880,
-        0
-      ],
+      "position": [880, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -136,10 +121,7 @@
       "name": "Decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1100,
-        0
-      ]
+      "position": [1100, 0]
     },
     {
       "parameters": {
@@ -170,10 +152,7 @@
       "name": "Refine it?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        1320,
-        0
-      ]
+      "position": [1320, 0]
     },
     {
       "parameters": {
@@ -190,10 +169,7 @@
       "name": "Label Refining",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1540,
-        -120
-      ],
+      "position": [1540, -120],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -218,10 +194,7 @@
       "name": "AI step: refine",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1760,
-        -120
-      ],
+      "position": [1760, -120],
       "credentials": {
         "httpHeaderAuth": {
           "id": "runnerToken",
@@ -238,10 +211,7 @@
       "name": "Write comment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1980,
-        -120
-      ]
+      "position": [1980, -120]
     },
     {
       "parameters": {
@@ -258,10 +228,7 @@
       "name": "Post comment",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        2200,
-        -120
-      ],
+      "position": [2200, -120],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -284,10 +251,7 @@
       "name": "Label Ready for approval",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        2420,
-        -120
-      ],
+      "position": [2420, -120],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
@@ -310,10 +274,7 @@
       "name": "Label Approved (answered)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1540,
-        120
-      ],
+      "position": [1540, 120],
       "credentials": {
         "httpHeaderAuth": {
           "id": "githubToken",
