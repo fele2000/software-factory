@@ -1,13 +1,12 @@
 import pytest
-from blackjack.cards import Card, Deck, hand_value
-from blackjack.round import Round, PLAYER_WIN, DEALER_WIN, PUSH
+from blackjack.rules.cards import Card, Deck, hand_value
+from blackjack.rules.round import Round, PLAYER_WIN, DEALER_WIN, PUSH
+from blackjack.tests.helpers import fixed_deck
 
 
 def make_round(player, dealer, *rest):
     """Known deck. Deal order: player, dealer, player, dealer, then rest."""
-    order = [player[0], dealer[0], player[1], dealer[1], *rest]
-    deck = Deck()
-    deck.cards = [Card(r, "spades") for r in reversed(order)]  # draw() pops from the end
+    deck = fixed_deck(player, dealer, *rest)
     return Round(deck), deck
 
 

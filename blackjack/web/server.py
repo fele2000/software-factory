@@ -1,14 +1,14 @@
-"""Local blackjack server. Run from the repo root: python -m blackjack.server"""
+"""Local blackjack server. Run from the repo root: python -m blackjack"""
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from blackjack.cards import hand_value
-from blackjack.game import Game as ChipGame
+from blackjack.rules.cards import hand_value
+from blackjack.rules.game import Game as ChipGame
 
-PAGE = Path(__file__).with_name("index.html")
-STYLE = Path(__file__).with_name("style.css")
-SCRIPT = Path(__file__).with_name("app.js")
+PAGE = Path(__file__).parent / "static" / "index.html"
+STYLE = Path(__file__).parent / "static" / "style.css"
+SCRIPT = Path(__file__).parent / "static" / "app.js"
 BAD_BODY = 'Malformed request: body must be JSON like {"bet": 25}'
 
 
@@ -152,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-if __name__ == "__main__":
+def main():
     server = HTTPServer(("127.0.0.1", 8000), Handler)
     print("Blackjack running at http://127.0.0.1:8000/")
     server.serve_forever()

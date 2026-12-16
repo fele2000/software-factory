@@ -1,4 +1,4 @@
-from blackjack.round import Round, PLAYER_WIN, PUSH
+from blackjack.rules.round import Round, PLAYER_WIN, PUSH
 
 STARTING_CHIPS = 1000
 

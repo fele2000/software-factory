@@ -1,7 +1,7 @@
 import random
 
 import pytest
-from blackjack.cards import Card, Deck, hand_value, RANKS, SUITS
+from blackjack.rules.cards import Card, Deck, hand_value, RANKS, SUITS
 
 
 def hand(*ranks):
