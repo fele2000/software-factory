@@ -7,6 +7,8 @@ from blackjack.cards import hand_value
 from blackjack.game import Game as ChipGame
 
 PAGE = Path(__file__).with_name("index.html")
+STYLE = Path(__file__).with_name("style.css")
+SCRIPT = Path(__file__).with_name("app.js")
 BAD_BODY = 'Malformed request: body must be JSON like {"bet": 25}'
 
 
@@ -106,6 +108,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/style.css":
+            self._send(STYLE.read_bytes(), "text/css; charset=utf-8")
+        elif self.path == "/app.js":
+            self._send(SCRIPT.read_bytes(), "application/javascript; charset=utf-8")
         elif self.path == "/state":
             self._json(game.state())
         else:
