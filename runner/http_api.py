@@ -12,8 +12,14 @@ GET  /health       {"busy": false}
 All calls except /health need the header "Authorization: Bearer <RUNNER_TOKEN>".
 """
 import json
+import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Server(ThreadingHTTPServer):
+    # On Windows, address reuse lets two runners share the port, and an old one can keep answering.
+    allow_reuse_address = os.name != "nt"
 
 
 def valid_task(task):
@@ -76,4 +82,4 @@ def make_server(runner, token, port=8787):
             else:
                 self.reply(404, {"error": "not found"})
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return Server(("127.0.0.1", port), Handler)
