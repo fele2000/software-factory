@@ -55,6 +55,11 @@ def test_reduced_motion_disables_animation():
     assert re.search(r"prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none", css)
 
 
+def test_css_hides_hidden_elements():
+    css = STYLE_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}", css)
+
+
 def test_only_new_cards_get_slide_class():
     js = APP_JS.read_text(encoding="utf-8")
     assert "i >= old" in js and "slide" in js
