@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-import blackjack.server as srv
+import blackjack.web.server as srv
 
-DIR = Path(srv.__file__).parent
+DIR = Path(srv.__file__).parent / "static"
 APP_JS = DIR / "app.js"
 STYLE_CSS = DIR / "style.css"
 INDEX = DIR / "index.html"

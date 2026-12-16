@@ -18,6 +18,10 @@ See [docs/architecture.md](docs/architecture.md) for the diagrams and the safety
 
 ```
 blackjack/   the game that the factory builds
+  rules/         cards, round and game rules
+  web/           the server
+    static/      index.html, style.css and app.js
+  tests/         the game's tests and their shared helpers
 docs/        architecture, specification template and the prompt for the AI step
 n8n/         the four workflows as JSON
 runner/      the runner
@@ -59,5 +63,5 @@ If n8n runs in Docker, change the runner address in **Config** to `http://host.d
 
 ```
 python -m pytest
-python -m blackjack.server
+python -m blackjack
 ```

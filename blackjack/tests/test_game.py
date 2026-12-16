@@ -1,13 +1,7 @@
 import pytest
-from blackjack.cards import Card, Deck
-from blackjack.game import Game
-
-
-def deck_of(player, dealer, *rest):
-    order = [player[0], dealer[0], player[1], dealer[1], *rest]
-    deck = Deck()
-    deck.cards = [Card(r, "spades") for r in reversed(order)]
-    return deck
+from blackjack.rules.cards import Card, Deck
+from blackjack.rules.game import Game
+from blackjack.tests.helpers import fixed_deck as deck_of
 
 
 def test_starts_with_1000():

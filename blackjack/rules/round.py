@@ -1,4 +1,4 @@
-from blackjack.cards import Deck, hand_value
+from blackjack.rules.cards import Deck, hand_value
 
 PLAYER_WIN = "player win"
 DEALER_WIN = "dealer win"

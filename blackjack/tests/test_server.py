@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-import blackjack.server as srv
-from blackjack.cards import Card, Deck
+import blackjack.web.server as srv
+from blackjack.rules.cards import Card, Deck
+from blackjack.tests.helpers import fixed_deck
 
 
 def call(port, path, method="GET", body=None):
@@ -33,14 +34,6 @@ def call_err(port, path, body=None):
 
 def deal(port, bet=5):
     return call(port, "/deal", "POST", {"bet": bet})
-
-
-def fixed_deck(player, dealer, *rest):
-    """Known deck. Deal order: player, dealer, player, dealer, then rest."""
-    order = [player[0], dealer[0], player[1], dealer[1], *rest]
-    deck = Deck()
-    deck.cards = [Card(r, "spades") for r in reversed(order)]  # draw() pops from the end
-    return deck
 
 
 @pytest.fixture
@@ -117,7 +110,7 @@ def test_two_card_21_ends_round_after_deal(server, monkeypatch, player, dealer, 
 
 
 def test_page_has_no_external_resources_or_rules():
-    html = Path(srv.__file__).with_name("index.html").read_text()
+    html = (Path(srv.__file__).parent / "static" / "index.html").read_text()
     assert not re.search(r"(src|href)\s*=\s*[\"']https?:", html)
     assert "21" not in html and "17" not in html
 
