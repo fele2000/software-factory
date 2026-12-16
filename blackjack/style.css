@@ -1,0 +1,48 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; font-family: Arial, sans-serif; color: #fff; text-align: center;
+  background: radial-gradient(ellipse at center, #1b8a3c 0%, #0b5a24 70%, #06391a 100%);
+  overflow-x: hidden;
+}
+.table { max-width: 900px; margin: 0 auto; padding: 8px 12px 24px; }
+h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
+.stats { margin: 4px 0 8px; font-size: 1.1em; }
+.area { min-height: 190px; padding: 6px; }
+.area h2 { margin: 4px 0; font-size: 1.1em; }
+.hand { display: flex; justify-content: center; align-items: center; min-height: 150px; }
+.card { width: 100px; flex: 0 1 100px; min-width: 0; margin: 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.card + .card { margin-left: -40px; }
+.card-svg { display: block; width: 100%; height: auto; }
+.card.slide { animation: slide-in .4s ease-out; }
+.card.flip { animation: flip .5s ease-out; }
+@keyframes slide-in { from { transform: translate(120px, -80px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .card.slide, .card.flip { animation: none; }
+}
+#outcome { font-size: 1.6em; font-weight: bold; min-height: 1.6em; margin: 8px 0 2px; color: #ffe27a;
+           text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+#message { color: #ffd2d2; font-weight: bold; min-height: 1.4em; margin: 2px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0; align-items: center; }
+.chip {
+  width: 64px; height: 64px; border-radius: 50%; font-size: 1.1em; font-weight: bold; color: #fff; cursor: pointer;
+  border: 4px dashed #fff; box-shadow: 0 3px 6px rgba(0,0,0,.5), inset 0 0 0 3px rgba(0,0,0,.25);
+}
+.chip[data-value="5"] { background: #c8102e; }
+.chip[data-value="25"] { background: #1a8f3c; }
+.chip[data-value="100"] { background: #111; }
+.chip[data-value="500"] { background: #6a1b9a; }
+.chip:disabled, .action:disabled { opacity: .45; cursor: not-allowed; }
+.action {
+  font-size: 1.2em; font-weight: bold; margin: 6px; padding: 12px 26px; min-width: 100px; cursor: pointer;
+  border: 2px solid #fff; border-radius: 8px; color: #fff; background: #7a1020; box-shadow: 0 3px 6px rgba(0,0,0,.4);
+}
+#deal, #hit, #restart { background: #b8860b; color: #000; }
+#gameover { margin-top: 12px; }
+@media (max-width: 480px) {
+  .card { width: 64px; flex-basis: 64px; }
+  .card + .card { margin-left: -28px; }
+  .area { min-height: 130px; }
+  .hand { min-height: 100px; }
+  .chip { width: 56px; height: 56px; }
+}

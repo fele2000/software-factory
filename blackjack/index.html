@@ -2,98 +2,41 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blackjack</title>
-<style>
-  body { font-family: sans-serif; background: #0b6623; color: #fff; text-align: center; }
-  .card { display: inline-block; width: 90px; padding: 18px 6px; margin: 4px; border-radius: 6px;
-          background: #fff; color: #000; }
-  .card.down { background: #345; color: #fff; }
-  button { font-size: 1.1em; margin: 8px; padding: 6px 16px; }
-  #outcome { font-size: 1.5em; font-weight: bold; min-height: 1.5em; }
-  #message { color: #ffd2d2; font-weight: bold; min-height: 1.5em; }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="table">
   <h1>Blackjack</h1>
-  <p>Balance: <b id="balance"></b> chips &nbsp; Bet: <b id="bet">0</b></p>
-  <h2>Dealer <span id="dealer-total"></span></h2>
-  <div id="dealer"></div>
-  <h2>Player (<span id="player-total"></span>)</h2>
-  <div id="player"></div>
-  <p id="outcome"></p>
-  <p id="message"></p>
-  <div id="chips">
+  <div class="area dealer-area">
+    <h2>Dealer <span id="dealer-total"></span></h2>
+    <div id="dealer" class="hand"></div>
+  </div>
+  <div class="area player-area">
+    <h2>Player <span id="player-total"></span></h2>
+    <div id="player" class="hand"></div>
+    <p id="outcome"></p>
+    <p id="message"></p>
+  </div>
+  <p class="stats">Balance: <b id="balance"></b> chips &nbsp; Bet: <b id="bet">0</b></p>
+  <div id="chips" class="chips">
     <button class="chip" data-value="5">5</button>
     <button class="chip" data-value="25">25</button>
     <button class="chip" data-value="100">100</button>
     <button class="chip" data-value="500">500</button>
-    <button id="clear">Clear</button>
-    <button id="deal">Deal</button>
   </div>
   <div>
-    <button id="hit">Hit</button>
-    <button id="stand">Stand</button>
+    <button id="clear" class="action">Clear</button>
+    <button id="deal" class="action">Deal</button>
+    <button id="hit" class="action">Hit</button>
+    <button id="stand" class="action">Stand</button>
   </div>
   <div id="gameover" hidden>
     <p><b>Game over: you have no chips left.</b></p>
-    <button id="restart">Start again</button>
+    <button id="restart" class="action">Start again</button>
   </div>
-<script>
-var pending = 0;      // sum of clicked chips, not yet sent to the server
-var active = false;   // whether the server says a round is in progress
-
-function $(id) { return document.getElementById(id); }
-function cards(id, list) {
-  $(id).innerHTML = list.map(function (c) {
-    return c === null ? '<span class="card down">?</span>' : '<span class="card">' + c + '</span>';
-  }).join("");
-}
-function showBet() {
-  $("bet").textContent = pending;
-}
-function show(s) {
-  active = s.active;
-  cards("player", s.player);
-  cards("dealer", s.dealer);
-  $("balance").textContent = s.balance;
-  $("player-total").textContent = s.player_total === null ? "" : s.player_total;
-  $("dealer-total").textContent = s.dealer_total === null ? "" : "(" + s.dealer_total + ")";
-  var text = s.outcome || "";
-  if (s.outcome && s.chips_change !== null) {
-    text += s.chips_change > 0 ? " - you won " + s.chips_change + " chips"
-          : s.chips_change < 0 ? " - you lost " + (-s.chips_change) + " chips"
-          : " - no chips won or lost";
-  }
-  $("outcome").textContent = text;
-  if (!s.active) { pending = 0; }
-  $("bet").textContent = s.active ? s.bet : pending;
-  $("hit").disabled = !s.active;
-  $("stand").disabled = !s.active;
-  $("deal").disabled = s.active || s.game_over;
-  $("clear").disabled = s.active || s.game_over;
-  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
-    b.disabled = s.active || s.game_over;
-  });
-  $("gameover").hidden = !s.game_over;
-}
-function send(path, method, body) {
-  var opts = { method: method };
-  if (body !== undefined) { opts.body = JSON.stringify(body); }
-  fetch(path, opts).then(function (r) { return r.json(); }).then(function (s) {
-    if (s.error) { $("message").textContent = s.error; return; }
-    $("message").textContent = "";
-    show(s);
-  });
-}
-Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
-  b.onclick = function () { pending += Number(b.dataset.value); showBet(); };
-});
-$("clear").onclick = function () { pending = 0; showBet(); };
-$("deal").onclick = function () { send("/deal", "POST", { bet: pending }); };
-$("hit").onclick = function () { send("/hit", "POST"); };
-$("stand").onclick = function () { send("/stand", "POST"); };
-$("restart").onclick = function () { send("/restart", "POST"); };
-send("/state", "GET");
-</script>
+</div>
+<script src="/app.js"></script>
 </body>
 </html>
