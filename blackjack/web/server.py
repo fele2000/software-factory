@@ -1,5 +1,6 @@
 """Local blackjack server. Run from the repo root: python -m blackjack"""
 import json
+import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -10,7 +11,21 @@ from blackjack.rules.round import PLAYER_WIN, DEALER_WIN, PUSH
 PAGE = Path(__file__).parent / "static" / "index.html"
 STYLE = Path(__file__).parent / "static" / "style.css"
 SCRIPT = Path(__file__).parent / "static" / "app.js"
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 BAD_BODY = 'Malformed request: body must be JSON like {"bet": 25}'
+
+
+def current_sha():
+    """Commit SHA this server is running from, or None if it can't be determined."""
+    try:
+        result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT,
+                                 capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+CURRENT_SHA = current_sha()
 
 
 def label(card):
@@ -64,7 +79,7 @@ class Table:
         base = {"balance": g.balance, "bet": g.bet, "game_over": g.is_over,
                 "active": r is not None and not r.is_over, "can_double": g.can_double,
                 "can_split": g.can_split, "split": r is not None and r.is_split, "hands": [],
-                "stats": dict(self.stats)}
+                "stats": dict(self.stats), "current_sha": CURRENT_SHA}
         if r is None:
             return {**base, "player": [], "player_total": None, "dealer": [], "dealer_total": None,
                     "over": False, "outcome": None, "chips_change": None}

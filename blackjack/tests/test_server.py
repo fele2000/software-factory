@@ -208,3 +208,20 @@ def test_hidden_card_never_sent_during_round(server, monkeypatch):
     monkeypatch.setattr(srv, "deck_factory", lambda: fixed_deck(["10", "6"], ["9", "7"], "2", "K"))
     raw = deal(port, 5)
     assert "7 of spades" not in raw and "7 of spades" not in call(port, "/state")
+
+
+def test_state_reports_current_sha_or_none_when_unknown(server):
+    sha = json.loads(call(server, "/state"))["current_sha"]
+    assert sha is None or re.fullmatch(r"[0-9a-f]{40}", sha)
+
+
+def test_state_reports_the_patched_current_sha(server, monkeypatch):
+    monkeypatch.setattr(srv, "CURRENT_SHA", "deadbeef")
+    assert json.loads(call(server, "/state"))["current_sha"] == "deadbeef"
+
+
+def test_current_sha_returns_none_when_git_is_unavailable(monkeypatch):
+    def boom(*args, **kwargs):
+        raise OSError("git not found")
+    monkeypatch.setattr(srv.subprocess, "run", boom)
+    assert srv.current_sha() is None

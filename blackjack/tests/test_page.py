@@ -44,9 +44,10 @@ def test_server_serves_only_the_three_files(port):
 
 
 def test_no_external_resources_in_any_file():
+    allowed = r"www\.w3\.org/2000/svg|api\.github\.com/repos/fele2000/software-factory/commits/main"
     for f in (INDEX, APP_JS, STYLE_CSS):
         text = f.read_text(encoding="utf-8")
-        assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)", text), f.name
+        assert not re.search(r"https?://(?!(%s))" % allowed, text), f.name
         assert "@import" not in text
 
 
@@ -149,3 +150,26 @@ def test_corner_text_uses_arial_and_ten_stays_inside_card():
     svg = node_cards(["10 of hearts"])[0]
     assert "Arial" in svg
     assert 'x="14" y="21" font-size="15"' in svg  # centred at 14: "10" spans about 4 to 24
+
+
+def test_update_banner_markup_is_hidden_at_the_top_of_the_page():
+    html = INDEX.read_text(encoding="utf-8")
+    assert re.search(r'<body>\s*<p id="update-banner" hidden>'
+                      r'A newer version of the game exists on main\.</p>', html)
+
+
+def test_github_commit_endpoint_used_is_exact():
+    js = APP_JS.read_text(encoding="utf-8")
+    assert "https://api.github.com/repos/fele2000/software-factory/commits/main" in js
+
+
+@pytest.mark.parametrize("current,latest,expected", [
+    ("abc123", "abc123", False),   # same version: no banner
+    ("abc123", "def456", True),    # newer version on main: banner
+    (None, "def456", False),       # current version unknown: no banner
+    (None, None, False),
+    ("abc123", None, False),
+])
+def test_is_update_available(current, latest, expected):
+    assert node_eval('a.isUpdateAvailable(%s, %s)' % (
+        json.dumps(current), json.dumps(latest))) == expected

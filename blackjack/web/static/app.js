@@ -84,7 +84,19 @@ function cardSvg(card) {
 // New bet after clicking a chip: current bet plus chip, never more than the balance.
 function addChip(bet, chip, balance) { return Math.min(bet + chip, balance); }
 
-if (typeof module !== "undefined") { module.exports = { addChip: addChip, cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS }; }
+var GITHUB_LATEST_COMMIT_URL = "https://api.github.com/repos/fele2000/software-factory/commits/main";
+
+// True when a newer version is on main: both SHAs are known and they differ.
+function isUpdateAvailable(currentSha, latestSha) {
+  return !!currentSha && !!latestSha && currentSha !== latestSha;
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    addChip: addChip, cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS,
+    isUpdateAvailable: isUpdateAvailable, GITHUB_LATEST_COMMIT_URL: GITHUB_LATEST_COMMIT_URL
+  };
+}
 
 if (typeof document !== "undefined") {
   var pending = 0;      // sum of clicked chips, not yet sent to the server
@@ -125,6 +137,7 @@ if (typeof document !== "undefined") {
   };
 
   var show = function (s) {
+    checkForUpdate(s.current_sha);
     showSplit(s);
     renderHand("player", s.player, "player");
     renderHand("dealer", s.dealer, "dealer");
@@ -152,6 +165,16 @@ if (typeof document !== "undefined") {
       b.disabled = s.active || s.game_over;
     });
     $("gameover").hidden = !s.game_over;
+  };
+
+  // Checks GitHub for a newer version, once, on page load only.
+  var updateChecked = false;
+  var checkForUpdate = function (currentSha) {
+    if (updateChecked || !currentSha) { return; }
+    updateChecked = true;
+    fetch(GITHUB_LATEST_COMMIT_URL).then(function (r) { return r.json(); }).then(function (data) {
+      $("update-banner").hidden = !isUpdateAvailable(currentSha, data.sha);
+    }).catch(function () {});
   };
 
   var send = function (path, method, body) {
