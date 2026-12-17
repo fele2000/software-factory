@@ -4,7 +4,7 @@ Rules:
 - Build only what the task asks for. Keep the solution simple.
 - Write tests for the acceptance criteria and run them.
 - Do not run git commit or git push. The runner does that.
-- You work in a closed container. The .git folder is empty on purpose, and there is no git history.
+- You work in a closed container. The .git directory is empty on purpose, and there is no git history.
 - If something important is unclear, ask instead of guessing.
 - If there are new comments from the owner at the end, earlier work is already on this branch.
   The new comments are your task for this run, and they override the specification.
