@@ -5,7 +5,9 @@ import sys
 
 from runner.process import run_process
 
-TEST_CMD = (sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider")
+PYTEST = ("-B", "-m", "pytest", "-q", "-p", "no:cacheprovider")
+TEST_CMD = (sys.executable, *PYTEST)
+CONTAINER_TEST_CMD = ("python", *PYTEST)
 TEST_RUNS = 3
 TEST_TIMEOUT = 5 * 60
 
@@ -27,11 +29,15 @@ def find_flags(name_status):
     return flags
 
 
-def run_tests(folder):
-    """Run all tests several times, so a test that depends on luck is found too."""
+def run_tests(folder, wrap=None):
+    """Run all tests several times, so a test that depends on luck is found too.
+
+    wrap turns the test command into one that runs in a container.
+    """
+    cmd = wrap(CONTAINER_TEST_CMD) if wrap else TEST_CMD
     for number in range(1, TEST_RUNS + 1):
         try:
-            code, out, err = run_process(TEST_CMD, folder, "", TEST_TIMEOUT)
+            code, out, err = run_process(cmd, folder, "", TEST_TIMEOUT)
         except subprocess.TimeoutExpired:
             return False, f"Run {number} of {TEST_RUNS}: stopped after {TEST_TIMEOUT // 60} minutes."
         if code:

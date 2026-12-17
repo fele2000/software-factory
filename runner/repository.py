@@ -17,7 +17,9 @@ class Repository:
     def prepare_branch(self, branch):
         """Continue on the branch if it was pushed before, otherwise start from main."""
         if not self.folder.exists():
-            subprocess.run(["git", "clone", self.url, str(self.folder)], check=True, capture_output=True)
+            # Keep LF line endings, so the files are the same on Windows and in a Linux container.
+            subprocess.run(["git", "clone", "-c", "core.autocrlf=false", self.url, str(self.folder)],
+                           check=True, capture_output=True)
         self.git("fetch", "--prune", "origin")
         self.git("reset", "--hard")
         self.git("clean", "-fd")
