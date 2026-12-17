@@ -149,3 +149,48 @@ def test_corner_text_uses_arial_and_ten_stays_inside_card():
     svg = node_cards(["10 of hearts"])[0]
     assert "Arial" in svg
     assert 'x="14" y="21" font-size="15"' in svg  # centred at 14: "10" spans about 4 to 24
+
+
+def test_style_selector_appears_above_the_table_with_all_options():
+    html = INDEX.read_text(encoding="utf-8")
+    selector_pos = html.index('id="style-selector"')
+    table_pos = html.index('class="table')
+    assert selector_pos < table_pos
+    buttons = re.findall(r'<button class="style-btn" data-style="(\w+)">([^<]+)</button>', html)
+    assert buttons == [("green", "Green felt"), ("blue", "Blue felt"), ("red", "Dark red")]
+
+
+def test_table_defaults_to_green_felt_in_markup():
+    html = INDEX.read_text(encoding="utf-8")
+    assert re.search(r'<div class="table style-green">', html)
+
+
+def test_css_defines_a_distinct_background_for_each_table_style():
+    css = STYLE_CSS.read_text(encoding="utf-8")
+    backgrounds = {}
+    for style in ("green", "blue", "red"):
+        m = re.search(r"\.table\.style-%s\s*\{\s*background:\s*([^;]+);" % style, css)
+        assert m, style
+        backgrounds[style] = m.group(1)
+    assert len(set(backgrounds.values())) == 3
+
+
+def test_js_exposes_style_constants_and_picks_the_saved_or_default_style():
+    styles, default, key = node_eval("a.STYLES"), node_eval("a.DEFAULT_STYLE"), node_eval("a.STYLE_KEY")
+    assert styles == ["green", "blue", "red"]
+    assert default == "green"
+    assert isinstance(key, str) and key
+    assert node_eval('a.chosenStyle("blue")') == "blue"
+    assert node_eval('a.chosenStyle("not-a-style")') == "green"
+    assert node_eval("a.chosenStyle(null)") == "green"
+
+
+def test_js_applies_and_persists_the_chosen_style(port):
+    html = get(port, "/").decode("utf-8")
+    assert "style-selector" in html
+
+    js = APP_JS.read_text(encoding="utf-8")
+    assert "localStorage.getItem(STYLE_KEY)" in js
+    assert "localStorage.setItem(STYLE_KEY, style)" in js
+    assert 'table.classList.add("style-" + style)' in js
+    assert 'b.dataset.style === style' in js
