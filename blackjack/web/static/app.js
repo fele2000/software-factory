@@ -84,7 +84,20 @@ function cardSvg(card) {
 // New bet after clicking a chip: current bet plus chip, never more than the balance.
 function addChip(bet, chip, balance) { return Math.min(bet + chip, balance); }
 
-if (typeof module !== "undefined") { module.exports = { addChip: addChip, cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS }; }
+// Table styles: the key is the CSS class suffix ("style-" + key) and localStorage value.
+var STYLE_KEY = "blackjack-table-style";
+var DEFAULT_STYLE = "green";
+var STYLES = ["green", "blue", "red"];
+
+// The style to use on load: the saved one if valid, otherwise the default.
+function chosenStyle(saved) { return STYLES.indexOf(saved) !== -1 ? saved : DEFAULT_STYLE; }
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    addChip: addChip, cardSvg: cardSvg, cardLabel: cardLabel, resultText: resultText, PIPS: PIPS,
+    STYLES: STYLES, DEFAULT_STYLE: DEFAULT_STYLE, STYLE_KEY: STYLE_KEY, chosenStyle: chosenStyle
+  };
+}
 
 if (typeof document !== "undefined") {
   var pending = 0;      // sum of clicked chips, not yet sent to the server
@@ -164,6 +177,27 @@ if (typeof document !== "undefined") {
       show(s);
     });
   };
+
+  var applyStyle = function (style) {
+    var table = document.querySelector(".table");
+    STYLES.forEach(function (s) { table.classList.remove("style-" + s); });
+    table.classList.add("style-" + style);
+    Array.prototype.forEach.call(document.querySelectorAll(".style-btn"), function (b) {
+      b.classList.toggle("selected", b.dataset.style === style);
+    });
+  };
+
+  var savedStyle = null;
+  try { savedStyle = localStorage.getItem(STYLE_KEY); } catch (e) { /* localStorage unavailable */ }
+  applyStyle(chosenStyle(savedStyle));
+
+  Array.prototype.forEach.call(document.querySelectorAll(".style-btn"), function (b) {
+    b.onclick = function () {
+      var style = b.dataset.style;
+      applyStyle(style);
+      try { localStorage.setItem(STYLE_KEY, style); } catch (e) { /* localStorage unavailable */ }
+    };
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
     b.onclick = function () { pending = addChip(pending, Number(b.dataset.value), balance); $("bet").textContent = pending; };

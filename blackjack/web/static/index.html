@@ -7,7 +7,13 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="table">
+<div id="style-selector" class="style-selector">
+  <span class="style-label">Table style:</span>
+  <button class="style-btn" data-style="green">Green felt</button>
+  <button class="style-btn" data-style="blue">Blue felt</button>
+  <button class="style-btn" data-style="red">Dark red</button>
+</div>
+<div class="table style-green">
   <h1>Blackjack</h1>
   <div class="area dealer-area">
     <h2>Dealer <span id="dealer-total"></span></h2>

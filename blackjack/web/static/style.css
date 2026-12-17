@@ -6,7 +6,17 @@ body {
   background: radial-gradient(ellipse at center, #1b8a3c 0%, #0b5a24 70%, #06391a 100%);
   overflow-x: hidden;
 }
-.table { max-width: 900px; margin: 0 auto; padding: 8px 12px 24px; }
+.style-selector { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 900px; margin: 10px auto 0; padding: 0 12px; }
+.style-label { font-weight: bold; margin-right: 2px; }
+.style-btn {
+  font-size: .95em; font-weight: bold; padding: 6px 14px; cursor: pointer;
+  border: 2px solid #fff; border-radius: 16px; color: #fff; background: rgba(0,0,0,.35);
+}
+.style-btn.selected { background: #ffe27a; color: #000; }
+.table { max-width: 900px; margin: 0 auto; padding: 8px 12px 24px; border-radius: 10px; }
+.table.style-green { background: radial-gradient(ellipse at center, #1b8a3c 0%, #0b5a24 70%, #06391a 100%); }
+.table.style-blue { background: radial-gradient(ellipse at center, #1b5e8a 0%, #0b3a6a 70%, #061b39 100%); }
+.table.style-red { background: radial-gradient(ellipse at center, #8a1b2b 0%, #5a0b14 70%, #390609 100%); }
 h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 .stats { margin: 4px 0 8px; font-size: 1.1em; }
 .stats-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 1em; }
