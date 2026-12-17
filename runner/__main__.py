@@ -23,7 +23,7 @@ def main():
     claude = shutil.which("claude") or "claude"
     container = None if os.environ.get("AGENT_CONTAINER", "yes") == "no" else Container()
     if container and not container.image_exists():
-        sys.exit("Build the agent image first: docker build -t software-factory-agent runner/container")
+        sys.exit("Build the agent image first: docker build -t software-factory-agent:1 runner/container")
     if container and not os.environ.get(TOKEN):
         sys.exit(f"Set {TOKEN} in .env. Make it with: claude setup-token")
     # In the container, claude is the one in the image.

@@ -1,5 +1,5 @@
 # The closed room for the coding agent and for the runner's test runs.
-# Build from the repository root: docker build -t software-factory-agent runner/container
+# Build from the repository root: docker build -t software-factory-agent:1 runner/container
 # No secrets go into this image. The Claude token is given at run time, to the agent only.
 FROM node:24-bookworm-slim AS node
 

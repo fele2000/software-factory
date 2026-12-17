@@ -1,7 +1,7 @@
 """The closed room, tested with a real container and a fake agent.
 
 Skipped where Docker or the image is missing, for example inside the container itself.
-Build the image first: docker build -t software-factory-agent runner/container
+Build the image first: docker build -t software-factory-agent:1 runner/container
 The last test uses the real Claude agent and runs only with FACTORY_REAL_AGENT=1.
 """
 import json

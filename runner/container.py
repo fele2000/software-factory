@@ -6,7 +6,7 @@ limits on memory and processes. Only the agent gets the network and the Claude t
 """
 import subprocess
 
-IMAGE = "software-factory-agent"
+IMAGE = "software-factory-agent:1"
 TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
 LIMITS = ("--user", "1000:1000", "--memory", "2g", "--memory-swap", "2g", "--pids-limit", "256",
           "--cpus", "2", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
