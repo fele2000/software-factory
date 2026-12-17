@@ -43,9 +43,9 @@ def make(remote, tmp_path, script, timeout=30):
     return Runner(str(remote), tmp_path / "work", [sys.executable, "-c", script], timeout)
 
 
-def finish(runner, task=TASK):
+def finish(runner, task=TASK, wait=30):
     assert runner.start(task)
-    for _ in range(300):
+    for _ in range(wait * 10):
         if runner.running is None:
             return runner.results[str(task["issue"])]
         time.sleep(0.1)

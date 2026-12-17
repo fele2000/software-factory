@@ -11,7 +11,7 @@ from runner.repository import Repository
 
 
 class Runner:
-    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60, refine_cmd=None):
+    def __init__(self, repo_url, workdir, agent_cmd, timeout=30 * 60, refine_cmd=None, container=None):
         self.workdir = Path(workdir)
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.repo = Repository(repo_url, self.workdir / "repo")
@@ -19,6 +19,7 @@ class Runner:
         self.agent_cmd = agent_cmd
         self.refine_cmd = refine_cmd
         self.timeout = timeout
+        self.container = container  # None: the agent and the tests run directly on this computer
         self.lock = threading.Lock()
         self.running, self.results = None, {}
         self._load()
@@ -68,14 +69,25 @@ class Runner:
 
     # One run
 
+    def _names(self, task):
+        return f"factory-issue-{task['issue']}", f"factory-issue-{task['issue']}-tests"
+
+    def _remove_containers(self, task):
+        if self.container:
+            for name in self._names(task):
+                self.container.remove(name)
+
     def _run(self, task):
         began = time.monotonic()
+        self._remove_containers(task)  # left over if the runner stopped during a run
         try:
             result = self._build(task)
         except subprocess.TimeoutExpired:
             result = "stuck", f"Stopped after {self.timeout / 60:g} minutes."
         except Exception as error:
             result = "stuck", f"Runner error: {error}"
+        finally:
+            self._remove_containers(task)
         self._finish(task["issue"], time.monotonic() - began, *result)
 
     def _build(self, task):
@@ -83,7 +95,12 @@ class Runner:
         branch = f"issue-{task['issue']}"
         self.repo.prepare_branch(branch)
         before = self.repo.head()
-        status, message = agent.run_agent(self.agent_cmd, self.repo.folder, task, self.timeout)
+        agent_cmd, test_wrap = self.agent_cmd, None
+        if self.container:
+            agent_name, test_name = self._names(task)
+            agent_cmd = self.container.wrap(self.agent_cmd, self.repo.folder, agent_name, network=True)
+            test_wrap = lambda cmd: self.container.wrap(cmd, self.repo.folder, test_name, network=False)
+        status, message = agent.run_agent(agent_cmd, self.repo.folder, task, self.timeout)
         self.repo.commit_all(f"{task['title']} (#{task['issue']})")
         changed_now = self.repo.head() != before
 
@@ -105,7 +122,7 @@ class Runner:
                              f"The agent wrote:\n\n{message}")
         if not merged:
             return "stuck", f"{branch} conflicts with main. Merge main into it by hand, then retry.\n\n{message}"
-        passed, output = run_tests(self.repo.folder)
+        passed, output = run_tests(self.repo.folder, test_wrap)
         tests, flags = {"passed": passed, "output": output}, find_flags(changes)
         if not passed:
             return "stuck", ("The agent said done, but the tests fail when the runner runs them together "
