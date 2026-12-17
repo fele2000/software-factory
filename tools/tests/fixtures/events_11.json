@@ -1,0 +1,32 @@
+[
+  {
+    "event": "labeled",
+    "label": {"name": "Building"},
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  {
+    "event": "assigned",
+    "assignee": {"login": "factory-bot"},
+    "created_at": "2026-01-01T00:30:00Z"
+  },
+  {
+    "event": "labeled",
+    "label": {"name": "Stuck"},
+    "created_at": "2026-01-01T01:00:00Z"
+  },
+  {
+    "event": "labeled",
+    "label": {"name": "Waiting for you"},
+    "created_at": "2026-01-01T02:00:00Z"
+  },
+  {
+    "event": "labeled",
+    "label": {"name": "Building"},
+    "created_at": "2026-01-01T03:00:00Z"
+  },
+  {
+    "event": "labeled",
+    "label": {"name": "Your QA"},
+    "created_at": "2026-01-01T03:30:00Z"
+  }
+]
