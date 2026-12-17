@@ -5,6 +5,7 @@ from pathlib import Path
 
 from blackjack.rules.cards import hand_value
 from blackjack.rules.game import Game as ChipGame
+from blackjack.rules.round import PLAYER_WIN, DEALER_WIN, PUSH
 
 PAGE = Path(__file__).parent / "static" / "index.html"
 STYLE = Path(__file__).parent / "static" / "style.css"
@@ -27,17 +28,43 @@ class Table:
     def __init__(self):
         self.game = ChipGame()
         self.balance_before = None  # balance before the bet, for chips won or lost
+        self.stats = {"won": 0, "lost": 0, "pushed": 0, "biggest_win": 0}
+        self._settled = True  # no round in progress, nothing left to record
 
     @property
     def round(self):
         return self.game.round
+
+    def _tally(self, result):
+        if result == PLAYER_WIN:
+            self.stats["won"] += 1
+        elif result == DEALER_WIN:
+            self.stats["lost"] += 1
+        elif result == PUSH:
+            self.stats["pushed"] += 1
+
+    def _record_stats_if_over(self):
+        """Count a finished round's hands once, and track the biggest net win."""
+        r = self.round
+        if r is None or not r.is_over or self._settled:
+            return
+        self._settled = True
+        if r.is_split:
+            for result in r.hand_results:
+                self._tally(result)
+        else:
+            self._tally(r.result)
+        net = self.game.balance - self.balance_before
+        if net > self.stats["biggest_win"]:
+            self.stats["biggest_win"] = net
 
     def state(self):
         g = self.game
         r = g.round
         base = {"balance": g.balance, "bet": g.bet, "game_over": g.is_over,
                 "active": r is not None and not r.is_over, "can_double": g.can_double,
-                "can_split": g.can_split, "split": r is not None and r.is_split, "hands": []}
+                "can_split": g.can_split, "split": r is not None and r.is_split, "hands": [],
+                "stats": dict(self.stats)}
         if r is None:
             return {**base, "player": [], "player_total": None, "dealer": [], "dealer_total": None,
                     "over": False, "outcome": None, "chips_change": None}
@@ -79,6 +106,8 @@ class Table:
         before = self.game.balance
         self.game.start_round(bet, deck_factory())  # raises ValueError if Game rejects the bet
         self.balance_before = before
+        self._settled = False
+        self._record_stats_if_over()
         return self.state()
 
     def act(self, action):
@@ -93,6 +122,7 @@ class Table:
                 self.game.hit()
             else:
                 self.game.stand()
+        self._record_stats_if_over()
         return self.state()
 
     def restart(self):
@@ -100,6 +130,8 @@ class Table:
             raise ValueError("The game is not over")
         self.game = ChipGame()
         self.balance_before = None
+        self.stats = {"won": 0, "lost": 0, "pushed": 0, "biggest_win": 0}
+        self._settled = True
         return self.state()
 
 

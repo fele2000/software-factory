@@ -9,6 +9,8 @@ body {
 .table { max-width: 900px; margin: 0 auto; padding: 8px 12px 24px; }
 h1 { margin: 8px 0; font-size: 1.6em; letter-spacing: 2px; }
 .stats { margin: 4px 0 8px; font-size: 1.1em; }
+.stats-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 1em; }
+.stats-panel .stats-label { font-weight: bold; color: #ffe27a; }
 .area { min-height: 190px; padding: 6px; }
 .area h2 { margin: 4px 0; font-size: 1.1em; }
 .hand { display: flex; justify-content: center; align-items: center; min-height: 150px; }

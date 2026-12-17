@@ -131,6 +131,10 @@ if (typeof document !== "undefined") {
     shown.dealerHidden = s.dealer.length > 1 && s.dealer[1] === null;
     balance = s.balance;
     $("balance").textContent = s.balance;
+    $("stat-won").textContent = s.stats.won;
+    $("stat-lost").textContent = s.stats.lost;
+    $("stat-pushed").textContent = s.stats.pushed;
+    $("stat-biggest-win").textContent = s.stats.biggest_win;
     $("player-total").textContent = s.player_total === null ? "" : "(" + s.player_total + ")";
     $("dealer-total").textContent = s.dealer_total === null ? "" : "(" + s.dealer_total + ")";
     var text = resultText(s.outcome, s.chips_change);
