@@ -36,6 +36,7 @@ runner/      the runner
   repository.py  git: branch, merge main, commit and push
   process.py     starts programs and stops them on timeout
   tests/
+tools/       metrics.py counts builds, questions, stuck tasks and times from GitHub (built by the factory, #26)
 ```
 
 ## How a task moves
@@ -76,6 +77,7 @@ deleted (`~/.software-factory/repo`), so the runner clones it again.
 ```
 python -m pytest
 python -m blackjack
+python tools/metrics.py
 ```
 
 The tests in `runner/tests/test_container.py` need Docker and the image, and are skipped without them.
